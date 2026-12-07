@@ -83,6 +83,21 @@ try {
         $db->dbh->exec($sqlKep);
         echo "✅ Tabel central_akun_kepmendesa berhasil dimigrasi (343 akun)!\n";
     }
+
+    // Tambahkan kolom id_unit pada tabel pelanggan dan pemasok (idempotent)
+    foreach (['pelanggan', 'pemasok'] as $tbl) {
+        $colCheck = $db->dbh->query("SHOW COLUMNS FROM `$tbl` LIKE 'id_unit'")->fetch();
+        if (!$colCheck) {
+            $db->dbh->exec("ALTER TABLE `$tbl` ADD COLUMN `id_unit` INT NULL DEFAULT NULL AFTER `tenant_id`");
+            echo "✅ Kolom id_unit berhasil ditambahkan ke tabel $tbl.\n";
+        }
+        $idxName = "idx_{$tbl}_tenant_unit";
+        $idxCheck = $db->dbh->query("SHOW INDEX FROM `$tbl` WHERE Key_name = '$idxName'")->fetch();
+        if (!$idxCheck) {
+            $db->dbh->exec("CREATE INDEX `$idxName` ON `$tbl` (`tenant_id`, `id_unit`)");
+            echo "✅ Index $idxName berhasil dibuat pada tabel $tbl.\n";
+        }
+    }
 } catch (Exception $e) {
     echo "❌ Error migrasi: " . $e->getMessage() . "\n";
 }

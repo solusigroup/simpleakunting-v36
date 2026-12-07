@@ -379,6 +379,7 @@ CREATE TABLE IF NOT EXISTS `kartu_stok` (
 CREATE TABLE IF NOT EXISTS `pelanggan` (
   `id_pelanggan` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(11) DEFAULT 1,
+  `id_unit` int(11) DEFAULT NULL,
   `nama_pelanggan` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
   `alamat` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL,
   `telepon` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL,
@@ -387,7 +388,8 @@ CREATE TABLE IF NOT EXISTS `pelanggan` (
   `saldo_terkini_piutang` decimal(15,2) NOT NULL DEFAULT 0.00,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id_pelanggan`)
+  PRIMARY KEY (`id_pelanggan`),
+  KEY `idx_pelanggan_tenant_unit` (`tenant_id`,`id_unit`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- Membuang data untuk tabel simpleak_v35.pelanggan: ~0 rows (lebih kurang)
@@ -396,6 +398,7 @@ CREATE TABLE IF NOT EXISTS `pelanggan` (
 CREATE TABLE IF NOT EXISTS `pemasok` (
   `id_pemasok` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `tenant_id` int(11) DEFAULT 1,
+  `id_unit` int(11) DEFAULT NULL,
   `nama_pemasok` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
   `alamat` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL,
   `telepon` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL,
@@ -404,7 +407,8 @@ CREATE TABLE IF NOT EXISTS `pemasok` (
   `saldo_terkini_hutang` decimal(15,2) NOT NULL DEFAULT 0.00,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id_pemasok`)
+  PRIMARY KEY (`id_pemasok`),
+  KEY `idx_pemasok_tenant_unit` (`tenant_id`,`id_unit`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- Membuang data untuk tabel simpleak_v35.pemasok: ~0 rows (lebih kurang)

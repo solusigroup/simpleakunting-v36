@@ -1,9 +1,20 @@
 <?php
 
 class Pemasok extends Controller {
+    private function sanitizeUnitInput($id_unit) {
+        if (empty($id_unit)) {
+            return null;
+        }
+        $unit = $this->model('Unit')->getUnitById((int)$id_unit, $this->tenantId());
+        return $unit ? (int)$unit['id_unit'] : false;
+    }
+
     public function index() {
+        $id_unit = $_GET['id_unit'] ?? null;
         $data['judul'] = 'Data Pemasok';
-        $data['pemasok'] = $this->model('Pemasok')->getAllPemasok($this->tenantId());
+        $data['units'] = $this->model('Unit')->getAllUnits($this->tenantId());
+        $data['selected_unit'] = $id_unit;
+        $data['pemasok'] = $this->model('Pemasok')->getAllPemasok($this->tenantId(), $id_unit);
         $this->view('templates/header', $data);
         $this->view('pemasok/index', $data);
         $this->view('templates/footer');
@@ -11,12 +22,26 @@ class Pemasok extends Controller {
 
     public function tambah() {
         $data['judul'] = 'Tambah Data Pemasok';
+        $data['units'] = $this->model('Unit')->getAllUnits($this->tenantId());
         $this->view('templates/header', $data);
-        $this->view('pemasok/tambah');
+        $this->view('pemasok/tambah', $data);
         $this->view('templates/footer');
     }
 
     public function simpan() {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: ' . BASEURL . '/pemasok');
+            exit;
+        }
+
+        $unitId = $this->sanitizeUnitInput($_POST['id_unit'] ?? null);
+        if ($unitId === false) {
+            Flash::setFlash('Unit usaha yang dipilih tidak valid.', 'danger');
+            header('Location: ' . BASEURL . '/pemasok/tambah');
+            exit;
+        }
+        $_POST['id_unit'] = $unitId;
+
         if ($this->model('Pemasok')->tambahDataPemasok($_POST, $this->tenantId()) > 0) {
             Flash::setFlash('Data pemasok berhasil ditambahkan.', 'success');
         } else {
@@ -29,14 +54,36 @@ class Pemasok extends Controller {
     public function edit($id) {
         $data['judul'] = 'Edit Data Pemasok';
         $data['pemasok'] = $this->model('Pemasok')->getPemasokById($id, $this->tenantId());
+        if (!$data['pemasok']) {
+            Flash::setFlash('Data pemasok tidak ditemukan.', 'danger');
+            header('Location: ' . BASEURL . '/pemasok');
+            exit;
+        }
+        $data['units'] = $this->model('Unit')->getAllUnits($this->tenantId());
         $this->view('templates/header', $data);
         $this->view('pemasok/edit', $data);
         $this->view('templates/footer');
     }
 
     public function update() {
-        if ($this->model('Pemasok')->ubahDataPemasok($_POST, $this->tenantId()) > 0) {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: ' . BASEURL . '/pemasok');
+            exit;
+        }
+
+        $unitId = $this->sanitizeUnitInput($_POST['id_unit'] ?? null);
+        if ($unitId === false) {
+            Flash::setFlash('Unit usaha yang dipilih tidak valid.', 'danger');
+            header('Location: ' . BASEURL . '/pemasok/edit/' . ($_POST['id_pemasok'] ?? ''));
+            exit;
+        }
+        $_POST['id_unit'] = $unitId;
+
+        $affected = $this->model('Pemasok')->ubahDataPemasok($_POST, $this->tenantId());
+        if ($affected > 0) {
             Flash::setFlash('Data pemasok berhasil diubah.', 'success');
+        } elseif ($this->model('Pemasok')->getPemasokById($_POST['id_pemasok'] ?? 0, $this->tenantId())) {
+            Flash::setFlash('Tidak ada perubahan pada data pemasok.', 'info');
         } else {
             Flash::setFlash('Gagal mengubah data pemasok.', 'danger');
         }

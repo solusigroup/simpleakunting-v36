@@ -64,6 +64,7 @@ CREATE TABLE `jurnal_detail` (
 -- Table: pelanggan
 CREATE TABLE `pelanggan` (
   `id_pelanggan` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `id_unit` int DEFAULT NULL,
   `nama_pelanggan` varchar(255) NOT NULL,
   `alamat` text,
   `telepon` varchar(255) DEFAULT NULL,
@@ -72,12 +73,14 @@ CREATE TABLE `pelanggan` (
   `saldo_terkini_piutang` decimal(15,2) NOT NULL DEFAULT '0.00',
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id_pelanggan`)
+  PRIMARY KEY (`id_pelanggan`),
+  KEY `idx_pelanggan_unit` (`id_unit`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Table: pemasok
 CREATE TABLE `pemasok` (
   `id_pemasok` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `id_unit` int DEFAULT NULL,
   `nama_pemasok` varchar(255) NOT NULL,
   `alamat` text,
   `telepon` varchar(255) DEFAULT NULL,
@@ -86,7 +89,8 @@ CREATE TABLE `pemasok` (
   `saldo_terkini_hutang` decimal(15,2) NOT NULL DEFAULT '0.00',
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id_pemasok`)
+  PRIMARY KEY (`id_pemasok`),
+  KEY `idx_pemasok_unit` (`id_unit`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Table: master_persediaan
