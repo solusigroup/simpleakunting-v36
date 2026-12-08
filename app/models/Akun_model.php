@@ -16,6 +16,74 @@ class Akun_model {
         return $this->db->resultSet();
     }
 
+    /**
+     * Hitung ringkasan keseimbangan (Debit vs Kredit) dari saldo_awal seluruh akun Detail.
+     *
+     * @param array $akunList Daftar baris akun dari tabel akun
+     * @param string|null $excludeKode Kode akun yang dikecualikan (misal saat mode edit)
+     * @return array
+     */
+    public function summarizeSaldoAwal(array $akunList, $excludeKode = null)
+    {
+        $totalDebit = 0.0;
+        $totalKredit = 0.0;
+        $filledCount = 0;
+
+        foreach ($akunList as $akun) {
+            if (($akun['tipe_akun'] ?? '') === 'Header') {
+                continue;
+            }
+            if ($excludeKode !== null && (string)($akun['kode_akun'] ?? '') === (string)$excludeKode) {
+                continue;
+            }
+
+            $saldoAwal = (float)($akun['saldo_awal'] ?? 0);
+            $posisi = $akun['posisi_saldo_normal'] ?? $akun['saldo_normal'] ?? 'Debit';
+
+            if (abs($saldoAwal) >= 0.01) {
+                $filledCount++;
+            }
+
+            if (($posisi === 'Debit' && $saldoAwal >= 0) || ($posisi === 'Kredit' && $saldoAwal < 0)) {
+                $totalDebit += abs($saldoAwal);
+            } else {
+                $totalKredit += abs($saldoAwal);
+            }
+        }
+
+        $totalDebit = round($totalDebit, 2);
+        $totalKredit = round($totalKredit, 2);
+        $selisih = round($totalDebit - $totalKredit, 2);
+        $selisihAbs = round(abs($selisih), 2);
+        $isBalanced = $selisihAbs < 0.01;
+        $hasEntries = ($totalDebit >= 0.01 || $totalKredit >= 0.01 || $filledCount > 0);
+        $sisiKurang = $isBalanced ? null : ($selisih > 0 ? 'Kredit' : 'Debit');
+
+        return [
+            'total_debit' => $totalDebit,
+            'total_kredit' => $totalKredit,
+            'selisih' => $selisih,
+            'selisih_abs' => $selisihAbs,
+            'is_balanced' => $isBalanced,
+            'has_entries' => $hasEntries,
+            'sisi_kurang' => $sisiKurang,
+            'filled_count' => $filledCount,
+        ];
+    }
+
+    /**
+     * Ambil ringkasan keseimbangan saldo awal untuk satu tenant.
+     *
+     * @param int|null $tenant_id
+     * @param string|null $excludeKode
+     * @return array
+     */
+    public function getSaldoAwalSummary($tenant_id, $excludeKode = null)
+    {
+        $akunList = $this->getAllAkun($tenant_id);
+        return $this->summarizeSaldoAwal(is_array($akunList) ? $akunList : [], $excludeKode);
+    }
+
     public function tambahDataAkun($data, $tenant_id)
     {
         // Keamanan: Saldo awal untuk Header selalu 0

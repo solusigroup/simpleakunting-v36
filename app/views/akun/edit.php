@@ -57,6 +57,12 @@
                     <input type="number" step="0.01" class="form-control" id="saldo_awal" name="saldo_awal" value="<?php echo htmlspecialchars($data['akun']['saldo_awal']); ?>">
                 </div>
             </div>
+            <?php
+            $saldoIndicatorSummary = $data['saldo_summary'] ?? [];
+            $saldoIndicatorBaseSummary = $data['saldo_summary_other'] ?? [];
+            $saldoIndicatorLiveMode = true;
+            require APPROOT . '/app/views/akun/_saldo_balance_indicator.php';
+            ?>
             <hr>
             <div class="d-flex justify-content-end">
                 <a href="<?php echo BASEURL; ?>/akun" class="btn btn-secondary me-2">Batal</a>

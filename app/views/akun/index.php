@@ -18,6 +18,13 @@
     </div>
 </div>
 
+<?php
+$saldoIndicatorSummary = $data['saldo_summary'] ?? [];
+$saldoIndicatorBaseSummary = $saldoIndicatorSummary;
+$saldoIndicatorLiveMode = false;
+require APPROOT . '/app/views/akun/_saldo_balance_indicator.php';
+?>
+
 <div class="card shadow-sm">
     <div class="card-body">
         <div class="table-responsive">
@@ -112,6 +119,42 @@
                         <?php endforeach; ?>
                     <?php endif; ?>
                 </tbody>
+                <?php if (!empty($data['akun'])): ?>
+                <?php
+                    $sumFooter = $data['saldo_summary'] ?? [
+                        'total_debit' => 0.0,
+                        'total_kredit' => 0.0,
+                        'selisih_abs' => 0.0,
+                        'is_balanced' => true,
+                        'has_entries' => false,
+                        'sisi_kurang' => null,
+                    ];
+                ?>
+                <tfoot class="table-light border-top border-2">
+                    <tr class="fw-bold">
+                        <td colspan="3" class="text-end">Ringkasan Saldo Awal (Akun Detail):</td>
+                        <td class="text-nowrap">
+                            <div class="small text-primary">Debit: <span class="font-monospace">Rp <?php echo number_format($sumFooter['total_debit'], 2, ',', '.'); ?></span></div>
+                            <div class="small text-warning-emphasis">Kredit: <span class="font-monospace">Rp <?php echo number_format($sumFooter['total_kredit'], 2, ',', '.'); ?></span></div>
+                        </td>
+                        <td class="text-end font-monospace align-middle">
+                            <div>Selisih:</div>
+                            <div class="<?php echo empty($sumFooter['is_balanced']) ? 'text-danger' : (!empty($sumFooter['has_entries']) ? 'text-success' : 'text-muted'); ?>">
+                                Rp <?php echo number_format($sumFooter['selisih_abs'], 2, ',', '.'); ?>
+                            </div>
+                        </td>
+                        <td class="text-end align-middle">
+                            <?php if (empty($sumFooter['has_entries'])): ?>
+                                <span class="badge bg-secondary">BELUM ADA ENTRY</span>
+                            <?php elseif (!empty($sumFooter['is_balanced'])): ?>
+                                <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i> BALANCE</span>
+                            <?php else: ?>
+                                <span class="badge bg-danger"><i class="bi bi-exclamation-octagon me-1"></i> BELUM BALANCE</span>
+                            <?php endif; ?>
+                        </td>
+                    </tr>
+                </tfoot>
+                <?php endif; ?>
             </table>
         </div>
     </div>

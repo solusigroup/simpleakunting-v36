@@ -13,6 +13,7 @@ class Akun extends Controller {
         $data['judul'] = 'Daftar Akun';
         $akun_model = $this->model('Akun');
         $semuaAkun = $akun_model->getAllAkun($this->tenantId());
+        $data['saldo_summary'] = $akun_model->summarizeSaldoAwal(is_array($semuaAkun) ? $semuaAkun : []);
         $data['akun'] = $this->_calculateHeaderBalances($semuaAkun);
         $this->view('templates/header', $data);
         $this->view('akun/index', $data);
@@ -22,8 +23,9 @@ class Akun extends Controller {
     public function tambah()
     {
         $data['judul'] = 'Tambah Akun Baru';
+        $data['saldo_summary'] = $this->model('Akun')->getSaldoAwalSummary($this->tenantId());
         $this->view('templates/header', $data);
-        $this->view('akun/tambah');
+        $this->view('akun/tambah', $data);
         $this->view('templates/footer');
     }
 
@@ -41,7 +43,8 @@ class Akun extends Controller {
                 'record_id' => $kode_akun,
                 'new_values' => $_POST
             ]);
-            Flash::setFlash('Data akun berhasil ditambahkan.', 'success');
+            $summary = $akun_model->getSaldoAwalSummary($this->tenantId());
+            Flash::setFlash('Data akun berhasil ditambahkan.' . $this->_buildSaldoStatusFlashSuffix($summary), 'success');
         } else {
             Flash::setFlash('Gagal menambahkan data akun karena kesalahan teknis.', 'danger');
         }
@@ -52,7 +55,16 @@ class Akun extends Controller {
     public function edit($kode)
     {
         $data['judul'] = 'Edit Data Akun';
-        $data['akun'] = $this->model('Akun')->getAkunByKode($kode, $this->tenantId());
+        $akun_model = $this->model('Akun');
+        $akun = $akun_model->getAkunByKode($kode, $this->tenantId());
+        if (!$akun) {
+            Flash::setFlash('Data akun tidak ditemukan.', 'danger');
+            header('Location: ' . BASEURL . '/akun');
+            exit;
+        }
+        $data['akun'] = $akun;
+        $data['saldo_summary'] = $akun_model->getSaldoAwalSummary($this->tenantId());
+        $data['saldo_summary_other'] = $akun_model->getSaldoAwalSummary($this->tenantId(), $kode);
         $this->view('templates/header', $data);
         $this->view('akun/edit', $data);
         $this->view('templates/footer');
@@ -60,15 +72,17 @@ class Akun extends Controller {
 
     public function update()
     {
+        $akun_model = $this->model('Akun');
         $kode = $_POST['kode_akun'] ?? '';
-        $oldAkun = $kode ? $this->model('Akun')->getAkunByKode($kode, $this->tenantId()) : null;
-        if ($this->model('Akun')->ubahDataAkun($_POST, $this->tenantId()) > 0) {
+        $oldAkun = $kode ? $akun_model->getAkunByKode($kode, $this->tenantId()) : null;
+        if ($akun_model->ubahDataAkun($_POST, $this->tenantId()) > 0) {
             Logger::log('UPDATE_AKUN', 'Bagan Akun', "Memperbarui akun '{$kode} - " . ($_POST['nama_akun'] ?? '') . "'.", [
                 'record_id' => $kode,
                 'old_values' => $oldAkun,
                 'new_values' => $_POST
             ]);
-            Flash::setFlash('Data akun berhasil diubah.', 'success');
+            $summary = $akun_model->getSaldoAwalSummary($this->tenantId());
+            Flash::setFlash('Data akun berhasil diubah.' . $this->_buildSaldoStatusFlashSuffix($summary), 'success');
         } else {
             Flash::setFlash('Gagal mengubah data akun.', 'danger');
         }
@@ -78,13 +92,15 @@ class Akun extends Controller {
 
     public function hapus($kode)
     {
-        $oldAkun = $this->model('Akun')->getAkunByKode($kode, $this->tenantId());
-        if ($this->model('Akun')->hapusDataAkun($kode, $this->tenantId()) > 0) {
+        $akun_model = $this->model('Akun');
+        $oldAkun = $akun_model->getAkunByKode($kode, $this->tenantId());
+        if ($akun_model->hapusDataAkun($kode, $this->tenantId()) > 0) {
             Logger::log('DELETE_AKUN', 'Bagan Akun', "Menghapus akun '{$kode}" . ($oldAkun ? " - {$oldAkun['nama_akun']}" : '') . "'.", [
                 'record_id' => $kode,
                 'old_values' => $oldAkun
             ]);
-            Flash::setFlash('Data akun berhasil dihapus.', 'success');
+            $summary = $akun_model->getSaldoAwalSummary($this->tenantId());
+            Flash::setFlash('Data akun berhasil dihapus.' . $this->_buildSaldoStatusFlashSuffix($summary), 'success');
         } else {
             Flash::setFlash('Gagal menghapus data akun.', 'danger');
         }
@@ -122,11 +138,13 @@ class Akun extends Controller {
                     }
                 }
                 if (!empty($dataToInsert)) {
-                    $this->model('Akun')->importFromExcel($dataToInsert, $this->tenantId());
+                    $akun_model = $this->model('Akun');
+                    $akun_model->importFromExcel($dataToInsert, $this->tenantId());
                     Logger::log('IMPORT_AKUN', 'Bagan Akun', 'Mengimpor ' . count($dataToInsert) . ' akun dari file Excel.', [
                         'new_values' => ['jumlah_akun' => count($dataToInsert)]
                     ]);
-                    Flash::setFlash('Data akun berhasil diimpor.', 'success');
+                    $summary = $akun_model->getSaldoAwalSummary($this->tenantId());
+                    Flash::setFlash('Data akun berhasil diimpor.' . $this->_buildSaldoStatusFlashSuffix($summary), 'success');
                 }
             } catch (Exception $e) {
                 Flash::setFlash('Gagal mengimpor data: ' . $e->getMessage(), 'danger');
@@ -264,6 +282,17 @@ class Akun extends Controller {
             $finalList[] = $processedAkun;
         }
         return $finalList;
+    }
+
+    private function _buildSaldoStatusFlashSuffix(array $summary)
+    {
+        if (empty($summary['has_entries'])) {
+            return ' <br><small>Status Saldo Awal: Belum ada saldo awal yang di-entry (Rp 0,00).</small>';
+        }
+        if (!empty($summary['is_balanced'])) {
+            return ' <br><small><strong>Status Saldo Awal: SUDAH BALANCE</strong> (Total Debit = Kredit: Rp ' . number_format($summary['total_debit'], 2, ',', '.') . ').</small>';
+        }
+        return ' <br><small><strong>Status Saldo Awal: BELUM BALANCE</strong> (Selisih Rp ' . number_format($summary['selisih_abs'], 2, ',', '.') . ' — kurang di sisi ' . htmlspecialchars($summary['sisi_kurang']) . '). Lanjutkan entry untuk mencapai Balance.</small>';
     }
 }
 
