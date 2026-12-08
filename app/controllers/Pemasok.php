@@ -120,4 +120,62 @@ class Pemasok extends Controller {
         header('Location: ' . BASEURL . '/pemasok');
         exit;
     }
+
+    public function cetak() {
+        $id_unit = $_GET['id_unit'] ?? null;
+        $tenantId = $this->tenantId();
+        $meta = $this->preparePrintMetadata($tenantId);
+
+        $data = array_merge($meta, [
+            'judul'         => 'Daftar Data Pemasok',
+            'selected_unit' => $id_unit,
+            'unit_label'    => $this->resolveUnitFilterLabel($id_unit, $tenantId),
+            'pemasok'       => $this->model('Pemasok')->getAllPemasok($tenantId, $id_unit),
+        ]);
+
+        $this->view('pemasok/cetak', $data);
+    }
+
+    public function ekspor() {
+        $id_unit = $_GET['id_unit'] ?? null;
+        $tenantId = $this->tenantId();
+        $pemasok = $this->model('Pemasok')->getAllPemasok($tenantId, $id_unit);
+        $perusahaan = $this->model('Perusahaan')->getPerusahaan($tenantId);
+        $unitLabel = $this->resolveUnitFilterLabel($id_unit, $tenantId);
+
+        Logger::log('EXPORT_PEMASOK', 'Pemasok', 'Mengekspor ' . count($pemasok) . ' data pemasok ke Excel.', [
+            'new_values' => ['id_unit' => $id_unit, 'unit_label' => $unitLabel, 'jumlah' => count($pemasok)]
+        ]);
+
+        $rows = [];
+        $totalAwal = 0;
+        $totalTerkini = 0;
+        foreach ($pemasok as $idx => $pms) {
+            $awal = (float)($pms['saldo_awal_hutang'] ?? 0);
+            $terkini = (float)($pms['saldo_terkini_hutang'] ?? 0);
+            $totalAwal += $awal;
+            $totalTerkini += $terkini;
+            $rows[] = [
+                $idx + 1,
+                $pms['nama_pemasok'] ?? '',
+                !empty($pms['nama_unit']) ? $pms['nama_unit'] : 'Umum',
+                $pms['telepon'] ?? '',
+                $pms['email'] ?? '',
+                $pms['alamat'] ?? '',
+                $awal,
+                $terkini,
+            ];
+        }
+
+        $this->exportToExcel(
+            'Daftar_Pemasok_' . date('Y-m-d') . '.xlsx',
+            'Data Pemasok',
+            'DAFTAR DATA PEMASOK - ' . strtoupper($perusahaan['nama_perusahaan'] ?? 'SIMPLE AKUNTING'),
+            'Filter Unit Usaha: ' . $unitLabel . ' | Diekspor: ' . date('d/m/Y H:i:s'),
+            ['No', 'Nama Pemasok', 'Unit Usaha', 'Telepon', 'Email', 'Alamat', 'Saldo Awal Hutang', 'Saldo Terkini Hutang'],
+            $rows,
+            ['G', 'H'],
+            ['label' => 'TOTAL HUTANG PEMASOK', 'label_colspan' => 6, 'values' => ['G' => $totalAwal, 'H' => $totalTerkini]]
+        );
+    }
 }

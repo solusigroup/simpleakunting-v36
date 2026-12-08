@@ -15,12 +15,18 @@ if (!empty($data['aset'])) {
 }
 ?>
 
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <div>
         <h2 class="fw-bold mb-0">Manajemen Aset Tetap</h2>
         <p class="text-muted small mb-0">Kelola daftar aset tetap, setting parameter COA, dan proses penyusutan otomatis.</p>
     </div>
-    <div class="d-flex gap-2">
+    <div class="d-flex flex-wrap gap-2">
+        <a href="<?php echo BASEURL; ?>/aset/cetak" target="_blank" class="btn btn-outline-secondary rounded-pill px-3">
+            <i class="bi bi-printer me-1"></i>Cetak
+        </a>
+        <a href="<?php echo BASEURL; ?>/aset/ekspor" class="btn btn-outline-success rounded-pill px-3">
+            <i class="bi bi-file-earmark-excel me-1"></i>Ekspor Excel
+        </a>
         <button type="button" class="btn btn-outline-primary rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#modalPenyusutan">
             <i class="bi bi-calculator me-2"></i>Jalankan Penyusutan
         </button>

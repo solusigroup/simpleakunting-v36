@@ -162,4 +162,68 @@ class Aset extends Controller {
         header('Location: ' . BASEURL . '/aset');
         exit;
     }
+
+    public function cetak() {
+        $tenantId = $this->tenantId();
+        $meta = $this->preparePrintMetadata($tenantId);
+
+        $data = array_merge($meta, [
+            'judul' => 'Daftar Aset Tetap',
+            'aset'  => $this->model('Aset')->getAllAset($tenantId),
+            'akun'  => $this->model('Akun')->getAllAkun($tenantId),
+        ]);
+
+        $this->view('aset/cetak', $data);
+    }
+
+    public function ekspor() {
+        $tenantId = $this->tenantId();
+        $aset = $this->model('Aset')->getAllAset($tenantId);
+        $perusahaan = $this->model('Perusahaan')->getPerusahaan($tenantId);
+
+        Logger::log('EXPORT_ASET', 'Aset Tetap', 'Mengekspor ' . count($aset) . ' data aset tetap ke Excel.', [
+            'new_values' => ['jumlah' => count($aset)]
+        ]);
+
+        $rows = [];
+        $totalHarga = 0;
+        $totalResidu = 0;
+        foreach ($aset as $idx => $row) {
+            $harga = (float)($row['harga_perolehan'] ?? 0);
+            $residu = (float)($row['nilai_residu'] ?? 0);
+            $totalHarga += $harga;
+            $totalResidu += $residu;
+
+            $rows[] = [
+                $idx + 1,
+                $row['kode_aset'] ?? '',
+                $row['nama_aset'] ?? '',
+                !empty($row['tanggal_perolehan']) ? date('d/m/Y', strtotime($row['tanggal_perolehan'])) : '-',
+                $harga,
+                $residu,
+                (int)($row['umur_ekonomis'] ?? 0),
+                $row['metode_penyusutan'] ?? 'Garis Lurus',
+                $row['akun_aset'] ?? '',
+                $row['akun_akumulasi'] ?? '',
+                $row['akun_beban'] ?? '',
+                $row['status'] ?? 'Aktif',
+                $row['keterangan'] ?? '',
+            ];
+        }
+
+        $this->exportToExcel(
+            'Daftar_Aset_Tetap_' . date('Y-m-d') . '.xlsx',
+            'Aset Tetap',
+            'DAFTAR ASET TETAP - ' . strtoupper($perusahaan['nama_perusahaan'] ?? 'SIMPLE AKUNTING'),
+            'Diekspor pada: ' . date('d/m/Y H:i:s'),
+            [
+                'No', 'Kode Aset', 'Nama Aset', 'Tanggal Perolehan',
+                'Harga Perolehan', 'Nilai Residu', 'Umur (Bulan)', 'Metode Penyusutan',
+                'Akun Aset', 'Akun Akumulasi', 'Akun Beban', 'Status', 'Keterangan'
+            ],
+            $rows,
+            ['E', 'F'],
+            ['label' => 'TOTAL NILAI PEROLEHAN & RESIDU', 'label_colspan' => 4, 'values' => ['E' => $totalHarga, 'F' => $totalResidu]]
+        );
+    }
 }

@@ -1,3 +1,6 @@
+<?php
+$unitQuery = !empty($data['selected_unit']) ? '?id_unit=' . urlencode($data['selected_unit']) : '';
+?>
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <div>
         <h3 class="mb-0">Data Pelanggan</h3>
@@ -15,9 +18,17 @@
                 <?php endforeach; ?>
             </select>
         </form>
-        <a href="<?php echo BASEURL; ?>/pelanggan/tambah" class="btn btn-primary">
-            <i class="bi bi-plus-lg"></i> Tambah Pelanggan
-        </a>
+        <div class="btn-group">
+            <a href="<?php echo BASEURL; ?>/pelanggan/cetak<?php echo $unitQuery; ?>" target="_blank" class="btn btn-outline-secondary">
+                <i class="bi bi-printer me-1"></i> Cetak
+            </a>
+            <a href="<?php echo BASEURL; ?>/pelanggan/ekspor<?php echo $unitQuery; ?>" class="btn btn-outline-success">
+                <i class="bi bi-file-earmark-excel me-1"></i> Ekspor Excel
+            </a>
+            <a href="<?php echo BASEURL; ?>/pelanggan/tambah" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i> Tambah Pelanggan
+            </a>
+        </div>
     </div>
 </div>
 <div class="card shadow-sm">

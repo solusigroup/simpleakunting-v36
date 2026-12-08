@@ -121,5 +121,63 @@ class Pelanggan extends Controller {
         header('Location: ' . BASEURL . '/pelanggan');
         exit;
     }
+
+    public function cetak() {
+        $id_unit = $_GET['id_unit'] ?? null;
+        $tenantId = $this->tenantId();
+        $meta = $this->preparePrintMetadata($tenantId);
+
+        $data = array_merge($meta, [
+            'judul'         => 'Daftar Data Pelanggan',
+            'selected_unit' => $id_unit,
+            'unit_label'    => $this->resolveUnitFilterLabel($id_unit, $tenantId),
+            'pelanggan'     => $this->model('Pelanggan')->getAllPelanggan($tenantId, $id_unit),
+        ]);
+
+        $this->view('pelanggan/cetak', $data);
+    }
+
+    public function ekspor() {
+        $id_unit = $_GET['id_unit'] ?? null;
+        $tenantId = $this->tenantId();
+        $pelanggan = $this->model('Pelanggan')->getAllPelanggan($tenantId, $id_unit);
+        $perusahaan = $this->model('Perusahaan')->getPerusahaan($tenantId);
+        $unitLabel = $this->resolveUnitFilterLabel($id_unit, $tenantId);
+
+        Logger::log('EXPORT_PELANGGAN', 'Pelanggan', 'Mengekspor ' . count($pelanggan) . ' data pelanggan ke Excel.', [
+            'new_values' => ['id_unit' => $id_unit, 'unit_label' => $unitLabel, 'jumlah' => count($pelanggan)]
+        ]);
+
+        $rows = [];
+        $totalAwal = 0;
+        $totalTerkini = 0;
+        foreach ($pelanggan as $idx => $plg) {
+            $awal = (float)($plg['saldo_awal_piutang'] ?? 0);
+            $terkini = (float)($plg['saldo_terkini_piutang'] ?? 0);
+            $totalAwal += $awal;
+            $totalTerkini += $terkini;
+            $rows[] = [
+                $idx + 1,
+                $plg['nama_pelanggan'] ?? '',
+                !empty($plg['nama_unit']) ? $plg['nama_unit'] : 'Umum',
+                $plg['telepon'] ?? '',
+                $plg['email'] ?? '',
+                $plg['alamat'] ?? '',
+                $awal,
+                $terkini,
+            ];
+        }
+
+        $this->exportToExcel(
+            'Daftar_Pelanggan_' . date('Y-m-d') . '.xlsx',
+            'Data Pelanggan',
+            'DAFTAR DATA PELANGGAN - ' . strtoupper($perusahaan['nama_perusahaan'] ?? 'SIMPLE AKUNTING'),
+            'Filter Unit Usaha: ' . $unitLabel . ' | Diekspor: ' . date('d/m/Y H:i:s'),
+            ['No', 'Nama Pelanggan', 'Unit Usaha', 'Telepon', 'Email', 'Alamat', 'Saldo Awal Piutang', 'Saldo Terkini Piutang'],
+            $rows,
+            ['G', 'H'],
+            ['label' => 'TOTAL PIUTANG PELANGGAN', 'label_colspan' => 6, 'values' => ['G' => $totalAwal, 'H' => $totalTerkini]]
+        );
+    }
 }
 

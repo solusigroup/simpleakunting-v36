@@ -1,3 +1,6 @@
+<?php
+$unitQuery = !empty($data['selected_unit']) ? '?id_unit=' . urlencode($data['selected_unit']) : '';
+?>
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <div>
         <h3 class="mb-0">Data Pemasok</h3>
@@ -15,11 +18,19 @@
                 <?php endforeach; ?>
             </select>
         </form>
-        <?php if (Auth::isAdmin() || Auth::isManager()): // Tampilkan tombol hanya untuk Admin & Manajer ?>
-            <a href="<?php echo BASEURL; ?>/pemasok/tambah" class="btn btn-primary">
-                <i class="bi bi-plus-lg"></i> Tambah Pemasok
+        <div class="btn-group">
+            <a href="<?php echo BASEURL; ?>/pemasok/cetak<?php echo $unitQuery; ?>" target="_blank" class="btn btn-outline-secondary">
+                <i class="bi bi-printer me-1"></i> Cetak
             </a>
-        <?php endif; ?>
+            <a href="<?php echo BASEURL; ?>/pemasok/ekspor<?php echo $unitQuery; ?>" class="btn btn-outline-success">
+                <i class="bi bi-file-earmark-excel me-1"></i> Ekspor Excel
+            </a>
+            <?php if (Auth::isAdmin() || Auth::isManager()): // Tampilkan tombol hanya untuk Admin & Manajer ?>
+                <a href="<?php echo BASEURL; ?>/pemasok/tambah" class="btn btn-primary">
+                    <i class="bi bi-plus-lg me-1"></i> Tambah Pemasok
+                </a>
+            <?php endif; ?>
+        </div>
     </div>
 </div>
 <div class="card shadow-sm">
