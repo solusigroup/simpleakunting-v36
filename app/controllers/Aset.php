@@ -42,6 +42,10 @@ class Aset extends Controller {
         }
 
         if ($this->model('Aset')->simpanAset($_POST, $this->tenantId()) > 0) {
+            Logger::log('CREATE_ASET', 'Aset Tetap', "Menambahkan aset tetap '" . ($_POST['nama_aset'] ?? '-') . "' (" . ($_POST['kode_aset'] ?? '-') . ").", [
+                'record_id' => $_POST['kode_aset'] ?? null,
+                'new_values' => $_POST
+            ]);
             Flash::setFlash('Aset tetap berhasil ditambahkan dengan parameter COA lengkap.', 'success');
         } else {
             Flash::setFlash('Gagal menambahkan aset tetap.', 'danger');
@@ -77,7 +81,13 @@ class Aset extends Controller {
             exit;
         }
 
+        $oldAset = $id ? $this->model('Aset')->getAsetById($id, $this->tenantId()) : null;
         if ($this->model('Aset')->updateAset($_POST, $this->tenantId()) > 0) {
+            Logger::log('UPDATE_ASET', 'Aset Tetap', "Memperbarui aset tetap '" . ($_POST['nama_aset'] ?? "ID #{$id}") . "'.", [
+                'record_id' => $id,
+                'old_values' => $oldAset,
+                'new_values' => $_POST
+            ]);
             Flash::setFlash('Aset tetap dan parameter COA berhasil diperbarui.', 'success');
         } else {
             Flash::setFlash('Tidak ada perubahan pada data aset tetap.', 'info');
@@ -98,8 +108,14 @@ class Aset extends Controller {
             exit;
         }
 
+        $oldAset = $this->model('Aset')->getAsetById($id, $this->tenantId());
         $result = $this->model('Aset')->updateCoaParameter($id, $akun_aset, $akun_akumulasi, $akun_beban, $this->tenantId());
         if ($result) {
+            Logger::log('UPDATE_ASET_COA', 'Aset Tetap', "Memperbarui parameter COA aset ID #{$id}.", [
+                'record_id' => $id,
+                'old_values' => $oldAset,
+                'new_values' => $_POST
+            ]);
             Flash::setFlash('Setting parameter COA aset berhasil diperbarui.', 'success');
         } else {
             Flash::setFlash('Gagal memperbarui parameter COA aset.', 'danger');
@@ -109,7 +125,12 @@ class Aset extends Controller {
     }
 
     public function hapus($id) {
+        $oldAset = $this->model('Aset')->getAsetById($id, $this->tenantId());
         if ($this->model('Aset')->hapusAset($id, $this->tenantId()) > 0) {
+            Logger::log('DELETE_ASET', 'Aset Tetap', "Menghapus aset tetap '" . ($oldAset['nama_aset'] ?? "ID #{$id}") . "'.", [
+                'record_id' => $id,
+                'old_values' => $oldAset
+            ]);
             Flash::setFlash('Aset tetap berhasil dihapus.', 'success');
         }
         header('Location: ' . BASEURL . '/aset');
@@ -123,6 +144,11 @@ class Aset extends Controller {
         $result = $this->model('Aset')->prosesPenyusutan($bulan, $tahun, $this->tenantId());
         $count = is_array($result) ? $result['success_count'] : (int)$result;
         $skipped = is_array($result) ? $result['skipped_coa'] : 0;
+        if ($count > 0) {
+            Logger::log('DEPRECIATION_ASET', 'Aset Tetap', "Memproses penyusutan {$count} aset periode {$bulan}/{$tahun}.", [
+                'new_values' => ['bulan' => $bulan, 'tahun' => $tahun, 'count' => $count, 'skipped' => $skipped]
+            ]);
+        }
         
         if ($count > 0 && $skipped > 0) {
             Flash::setFlash($count . ' aset berhasil disusutkan untuk periode ' . $bulan . '/' . $tahun . '. Catatan: Terdapat ' . $skipped . ' aset dilewati karena parameter COA belum diatur pengguna.', 'warning');

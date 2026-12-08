@@ -63,6 +63,16 @@ class Central extends Controller {
         $tenant_id = (!empty($_POST['tenant_id']) && $role !== 'Superadmin' && $role !== 'Penyelia Wilayah') ? $_POST['tenant_id'] : null;
 
         if ($this->model('User')->tambahDataUser($_POST, $tenant_id) > 0) {
+            Logger::log('CREATE_USER', 'Users Global', "Menambahkan user global '{$_POST['nama_user']}' dengan role '{$role}'.", [
+                'tenant_id' => null,
+                'new_values' => [
+                    'nama_user' => $_POST['nama_user'],
+                    'nama_lengkap' => $_POST['nama_lengkap'] ?? '',
+                    'role' => $role,
+                    'tenant_id' => $tenant_id,
+                    'jabatan' => $_POST['jabatan'] ?? ''
+                ]
+            ]);
             Flash::setFlash('Berhasil', 'User baru telah ditambahkan ke sistem', 'success');
         } else {
             Flash::setFlash('Gagal', 'Gagal menambahkan user baru', 'danger');
@@ -103,6 +113,25 @@ class Central extends Controller {
         $tenant_id = (!empty($_POST['tenant_id']) && $role !== 'Superadmin' && $role !== 'Penyelia Wilayah') ? $_POST['tenant_id'] : null;
 
         if ($this->model('User')->ubahDataUserGlobal($_POST, $tenant_id) > 0) {
+            Logger::log('UPDATE_USER', 'Users Global', "Memperbarui user global '{$_POST['nama_user']}' (ID: {$_POST['id_user']}).", [
+                'tenant_id' => null,
+                'record_id' => $_POST['id_user'],
+                'old_values' => [
+                    'nama_user' => $user['nama_user'],
+                    'nama_lengkap' => $user['nama_lengkap'] ?? '',
+                    'role' => $user['role'],
+                    'tenant_id' => $user['tenant_id'],
+                    'jabatan' => $user['jabatan'] ?? ''
+                ],
+                'new_values' => [
+                    'nama_user' => $_POST['nama_user'],
+                    'nama_lengkap' => $_POST['nama_lengkap'] ?? '',
+                    'role' => $role,
+                    'tenant_id' => $tenant_id,
+                    'jabatan' => $_POST['jabatan'] ?? '',
+                    'password_changed' => !empty($_POST['password'])
+                ]
+            ]);
             Flash::setFlash('Berhasil', 'Data user berhasil diperbarui', 'success');
         } else {
             Flash::setFlash('Info', 'Data user telah disimpan (tidak ada perubahan data)', 'info');
@@ -136,6 +165,11 @@ class Central extends Controller {
 
         // Eksekusi penghapusan user secara global
         if ($this->model('User')->hapusDataUserGlobal($id) > 0) {
+            Logger::log('DELETE_USER', 'Users Global', "Menghapus user global '{$user['nama_user']}' (ID: {$id}).", [
+                'tenant_id' => null,
+                'record_id' => $id,
+                'old_values' => $user
+            ]);
             Flash::setFlash('Berhasil', 'User "' . htmlspecialchars($user['nama_user']) . '" telah berhasil dihapus dari sistem.', 'success');
         } else {
             Flash::setFlash('Gagal', 'Gagal menghapus user dari sistem.', 'danger');
@@ -159,6 +193,15 @@ class Central extends Controller {
             exit;
         }
 
+        Logger::log('IMPERSONATE_START', 'Security', "Memulai impersonasi sebagai user '{$user['nama_user']}' (Role: {$user['role']}).", [
+            'record_id' => $id,
+            'new_values' => [
+                'target_user_id' => $user['id_user'],
+                'target_user_name' => $user['nama_user'],
+                'target_role' => $user['role'],
+                'target_tenant_id' => $user['tenant_id'] ?? null
+            ]
+        ]);
         Auth::impersonate($user);
         Flash::setFlash('Impersonation', 'Anda sekarang login sebagai ' . $user['nama_user'], 'info');
         header('Location: ' . BASEURL . '/dashboard');
@@ -166,7 +209,12 @@ class Central extends Controller {
     }
 
     public function user_stop_impersonate() {
+        $impersonatedUser = Auth::user();
         if (Auth::stopImpersonating()) {
+            Logger::log('IMPERSONATE_STOP', 'Security', "Menghentikan impersonasi dari '{$impersonatedUser['name']}' dan kembali ke akun utama.", [
+                'tenant_id' => null,
+                'record_id' => $impersonatedUser['id'] ?? null
+            ]);
             Flash::setFlash('Berhasil', 'Anda telah kembali ke akun Superadmin', 'success');
         }
         header('Location: ' . BASEURL . '/central/users');
@@ -194,7 +242,13 @@ class Central extends Controller {
     }
 
     public function role_simpan() {
-        if ($this->model('Role')->tambahRole($_POST)) {
+        $roleId = $this->model('Role')->tambahRole($_POST);
+        if ($roleId) {
+            Logger::log('CREATE_ROLE', 'Role Management', "Menambahkan role baru '{$_POST['role_name']}'.", [
+                'tenant_id' => null,
+                'record_id' => $roleId,
+                'new_values' => $_POST
+            ]);
             Flash::setFlash('Berhasil', 'Role baru telah ditambahkan', 'success');
         } else {
             Flash::setFlash('Gagal', 'Gagal menambahkan role', 'danger');
@@ -204,7 +258,14 @@ class Central extends Controller {
     }
 
     public function role_update() {
+        $oldRole = !empty($_POST['id']) ? $this->model('Role')->getRoleById($_POST['id']) : null;
         if ($this->model('Role')->updateRole($_POST)) {
+            Logger::log('UPDATE_ROLE', 'Role Management', "Memperbarui role '{$_POST['role_name']}' (ID: {$_POST['id']}).", [
+                'tenant_id' => null,
+                'record_id' => $_POST['id'] ?? null,
+                'old_values' => $oldRole,
+                'new_values' => $_POST
+            ]);
             Flash::setFlash('Berhasil', 'Data role berhasil diperbarui', 'success');
         } else {
             Flash::setFlash('Gagal', 'Gagal memperbarui role', 'danger');
@@ -214,7 +275,13 @@ class Central extends Controller {
     }
 
     public function role_hapus($id) {
+        $oldRole = $this->model('Role')->getRoleById($id);
         if ($this->model('Role')->hapusRole($id) > 0) {
+            Logger::log('DELETE_ROLE', 'Role Management', "Menghapus role '" . ($oldRole['role_name'] ?? "ID #{$id}") . "'.", [
+                'tenant_id' => null,
+                'record_id' => $id,
+                'old_values' => $oldRole
+            ]);
             Flash::setFlash('Berhasil', 'Role telah dihapus', 'success');
         } else {
             Flash::setFlash('Gagal', 'Gagal menghapus role', 'danger');

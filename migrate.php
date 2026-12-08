@@ -75,6 +75,11 @@ try {
         require_once __DIR__ . '/migrate_aset_biologis.php';
     }
 
+    // Run Audit Trail Migration
+    if (file_exists(__DIR__ . '/migrate_audit_trail.php')) {
+        require_once __DIR__ . '/migrate_audit_trail.php';
+    }
+
     // Run Kepmendesa 136 Migration
     $fileKep = __DIR__ . '/public/migrations/create_central_akun_kepmendesa.sql';
     if (file_exists($fileKep)) {

@@ -67,6 +67,9 @@ class User extends Controller {
         }
 
         if ($this->model('User')->tambahDataUser($_POST, $this->tenantId()) > 0) {
+            Logger::log('CREATE_USER', 'User Management', "Menambahkan user '{$_POST['nama_user']}' dengan role '" . ($_POST['role'] ?? 'Staff') . "'.", [
+                'new_values' => $_POST
+            ]);
             Flash::setFlash('Pengguna baru berhasil ditambahkan.', 'success');
         } else {
             Flash::setFlash('Gagal menambahkan pengguna baru.', 'danger');
@@ -147,6 +150,11 @@ class User extends Controller {
         }
 
         if ($this->model('User')->ubahDataUser($_POST, $this->tenantId()) > 0) {
+            Logger::log('UPDATE_USER', 'User Management', "Memperbarui user '{$_POST['nama_user']}' (ID: {$_POST['id_user']}).", [
+                'record_id' => $_POST['id_user'],
+                'old_values' => $user,
+                'new_values' => array_merge($_POST, ['password_changed' => !empty($_POST['password'])])
+            ]);
             Flash::setFlash('Data pengguna berhasil diubah.', 'success');
         } else {
             Flash::setFlash('Gagal mengubah data pengguna.', 'danger');
@@ -189,6 +197,10 @@ class User extends Controller {
         }
 
         if ($this->model('User')->hapusDataUser($id, $this->tenantId()) > 0) {
+            Logger::log('DELETE_USER', 'User Management', "Menghapus user '{$user['nama_user']}' (ID: {$id}).", [
+                'record_id' => $id,
+                'old_values' => $user
+            ]);
             Flash::setFlash('Data pengguna berhasil dihapus.', 'success');
         } else {
             Flash::setFlash('Gagal menghapus data pengguna.', 'danger');

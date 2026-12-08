@@ -23,6 +23,9 @@ class Bom extends Controller {
 
     public function simpan() {
         if ($this->model('Bom')->tambahBOM($_POST, $this->tenantId())) {
+            Logger::log('CREATE_BOM', 'Manufacturing', "Membuat Bill of Materials '" . ($_POST['nama_bom'] ?? '-') . "'.", [
+                'new_values' => $_POST
+            ]);
             Flash::setFlash('BOM berhasil disimpan.', 'success');
             header('Location: ' . BASEURL . '/bom');
             exit;
@@ -59,7 +62,12 @@ class Bom extends Controller {
 
 
     public function hapus($id) {
+        $oldBom = $this->model('Bom')->getBOMById($id, $this->tenantId());
         if ($this->model('Bom')->hapusBOM($id, $this->tenantId())) {
+            Logger::log('DELETE_BOM', 'Manufacturing', "Menghapus BOM '" . ($oldBom['nama_bom'] ?? "ID #{$id}") . "'.", [
+                'record_id' => $id,
+                'old_values' => $oldBom
+            ]);
             Flash::setFlash('BOM berhasil dihapus.', 'success');
         }
         header('Location: ' . BASEURL . '/bom');

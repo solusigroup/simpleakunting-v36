@@ -48,6 +48,10 @@ class Penyesuaian extends Controller {
             $depreciationData = $asetModel->getDepreciationData($periode);
 
             if ($asetModel->runDepreciationJournal($periode, $depreciationData)) {
+                Logger::log('PROCESS_DEPRECIATION', 'Jurnal Penyesuaian', "Membuat jurnal penyesuaian depresiasi periode {$periode}.", [
+                    'record_id' => $periode,
+                    'new_values' => ['periode' => $periode, 'jumlah_aset' => is_array($depreciationData) ? count($depreciationData) : 0]
+                ]);
                 Flash::setFlash('Jurnal penyesuaian depresiasi berhasil dibuat.', 'success');
             } else {
                 Flash::setFlash('Gagal membuat jurnal penyesuaian.', 'danger');

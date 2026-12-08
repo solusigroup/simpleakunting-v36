@@ -165,6 +165,10 @@ class AsetBiologis extends Controller {
 
         $result = $this->model('AsetBiologis')->simpanAsetBiologis($_POST, $this->tenantId());
         if ($result) {
+            Logger::log('CREATE_ASET_BIOLOGIS', 'Aset Biologis', "Menambahkan aset biologis '" . ($_POST['nama_aset'] ?? '-') . "'.", [
+                'record_id' => is_numeric($result) ? $result : null,
+                'new_values' => $_POST
+            ]);
             Flash::setFlash('Aset biologis berhasil ditambahkan dengan parameter COA lengkap dan jurnal pengakuan awal otomatis (PSAK 241).', 'success');
         } else {
             Flash::setFlash('Gagal menambahkan aset biologis.', 'danger');
@@ -181,7 +185,13 @@ class AsetBiologis extends Controller {
             exit;
         }
 
+        $oldBio = $id ? $this->model('AsetBiologis')->getAsetBiologisById($id, $this->tenantId()) : null;
         if ($this->model('AsetBiologis')->updateAsetBiologis($_POST, $this->tenantId()) > 0) {
+            Logger::log('UPDATE_ASET_BIOLOGIS', 'Aset Biologis', "Memperbarui aset biologis ID #{$id}.", [
+                'record_id' => $id,
+                'old_values' => $oldBio,
+                'new_values' => $_POST
+            ]);
             Flash::setFlash('Data aset biologis dan parameter COA berhasil diperbarui.', 'success');
         } else {
             Flash::setFlash('Tidak ada perubahan pada data aset biologis.', 'info');
@@ -213,8 +223,13 @@ class AsetBiologis extends Controller {
     }
 
     public function hapus($id) {
+        $oldBio = $this->model('AsetBiologis')->getAsetBiologisById($id, $this->tenantId());
         $result = $this->model('AsetBiologis')->hapusAsetBiologis($id, $this->tenantId());
         if ($result) {
+            Logger::log('DELETE_ASET_BIOLOGIS', 'Aset Biologis', "Menghapus aset biologis ID #{$id}.", [
+                'record_id' => $id,
+                'old_values' => $oldBio
+            ]);
             Flash::setFlash('Aset biologis berhasil dihapus.', 'success');
         } else {
             Flash::setFlash('Gagal menghapus aset. Aset memiliki riwayat transaksi (penyesuaian/panen/pelepasan).', 'danger');
@@ -227,6 +242,11 @@ class AsetBiologis extends Controller {
         $result = $this->model('AsetBiologis')->prosesPenyesuaianBatch($_POST, $this->tenantId());
         $count = is_array($result) ? $result['success_count'] : (int)$result;
         $skipped = is_array($result) ? $result['skipped_coa'] : 0;
+        if ($count > 0) {
+            Logger::log('FAIR_VALUE_ASET_BIOLOGIS', 'Aset Biologis', "Penyesuaian nilai wajar {$count} aset biologis.", [
+                'new_values' => $_POST
+            ]);
+        }
 
         if ($count > 0 && $skipped > 0) {
             Flash::setFlash($count . ' aset biologis berhasil disesuaikan nilai wajarnya. Catatan: Terdapat ' . $skipped . ' aset dilewati karena parameter COA belum diatur pengguna.', 'warning');
@@ -249,6 +269,10 @@ class AsetBiologis extends Controller {
     public function panen() {
         $result = $this->model('AsetBiologis')->prosesPanen($_POST, $this->tenantId());
         if ($result) {
+            Logger::log('PANEN_ASET_BIOLOGIS', 'Aset Biologis', 'Mencatat panen produk agrikultur aset biologis.', [
+                'record_id' => $_POST['id_aset'] ?? null,
+                'new_values' => $_POST
+            ]);
             Flash::setFlash('Panen produk agrikultur berhasil dicatat dengan jurnal otomatis ke akun persediaan (IAS 41 / PSAK 241).', 'success');
         } else {
             Flash::setFlash('Gagal mencatat panen. Periksa kembali kuantitas dan nilai wajar.', 'danger');
@@ -260,6 +284,10 @@ class AsetBiologis extends Controller {
     public function pelepasan() {
         $result = $this->model('AsetBiologis')->prosesPelepasan($_POST, $this->tenantId());
         if ($result) {
+            Logger::log('PELEPASAN_ASET_BIOLOGIS', 'Aset Biologis', 'Mencatat pelepasan aset biologis.', [
+                'record_id' => $_POST['id_aset'] ?? null,
+                'new_values' => $_POST
+            ]);
             Flash::setFlash('Pelepasan aset biologis berhasil dicatat dengan jurnal otomatis.', 'success');
         } else {
             Flash::setFlash('Gagal mencatat pelepasan aset biologis.', 'danger');
@@ -282,6 +310,9 @@ class AsetBiologis extends Controller {
 
         $result = $this->model('AsetBiologis')->reklasifikasi($targetId, $this->tenantId());
         if ($result) {
+            Logger::log('REKLASIFIKASI_ASET_BIOLOGIS', 'Aset Biologis', "Mereklasifikasi aset biologis ID #{$targetId} menjadi Menghasilkan.", [
+                'record_id' => $targetId
+            ]);
             Flash::setFlash('Aset biologis berhasil direklasifikasi menjadi status Menghasilkan (Matang).', 'success');
         } else {
             Flash::setFlash('Gagal mereklasifikasi aset biologis.', 'danger');

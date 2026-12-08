@@ -85,8 +85,14 @@ class Perusahaan extends Controller {
             }
         }
 
+        $oldPerusahaan = $this->model('Perusahaan')->getPerusahaan($this->tenantId());
         // Panggil model untuk memperbarui data di database
         if ($this->model('Perusahaan')->updatePerusahaan($_POST, $logo_path, $this->tenantId()) > 0) {
+            Logger::log('UPDATE_SETTINGS', 'Pengaturan Perusahaan', 'Memperbarui profil & parameter akuntansi perusahaan.', [
+                'record_id' => $oldPerusahaan['id'] ?? $this->tenantId(),
+                'old_values' => $oldPerusahaan,
+                'new_values' => array_merge($_POST, $logo_path ? ['path_logo' => $logo_path] : [])
+            ]);
             Flash::setFlash('Data perusahaan berhasil diperbarui.', 'success');
         } else {
             // Jika tidak ada baris yang terpengaruh, berarti tidak ada perubahan data

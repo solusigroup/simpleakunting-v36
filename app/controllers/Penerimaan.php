@@ -51,6 +51,10 @@ class Penerimaan extends Controller {
         $_POST['nama_pelanggan'] = $pelanggan['nama_pelanggan'];
 
         if ($this->model('Penerimaan')->simpanPenerimaan($_POST, $this->tenantId())) {
+            Logger::log('CREATE_PENERIMAAN', 'Penerimaan Piutang', "Mencatat penerimaan piutang dari '" . ($_POST['nama_pelanggan'] ?? '-') . "'.", [
+                'record_id' => $_POST['no_bukti'] ?? null,
+                'new_values' => $_POST
+            ]);
             Flash::setFlash('Penerimaan pembayaran berhasil disimpan.', 'success');
             header('Location: ' . BASEURL . '/penerimaan');
             exit;
@@ -98,6 +102,10 @@ class Penerimaan extends Controller {
         
         // Panggil model untuk menghapus penerimaan
         if ($this->model('Penerimaan')->hapusPenerimaan($id, $this->tenantId())) {
+            Logger::log('DELETE_PENERIMAAN', 'Penerimaan Piutang', "Membatalkan penerimaan piutang '" . ($penerimaan['no_bukti'] ?? "ID #{$id}") . "'.", [
+                'record_id' => $id,
+                'old_values' => $penerimaan
+            ]);
             Flash::setFlash('Penerimaan berhasil dibatalkan.', 'success');
         } else {
             Flash::setFlash('Gagal membatalkan penerimaan.', 'danger');

@@ -43,6 +43,9 @@ class Pelanggan extends Controller {
         $_POST['id_unit'] = $unitId;
 
         if ($this->model('Pelanggan')->tambahDataPelanggan($_POST, $this->tenantId()) > 0) {
+            Logger::log('CREATE_PELANGGAN', 'Pelanggan', "Menambahkan pelanggan '" . ($_POST['nama_pelanggan'] ?? '-') . "'.", [
+                'new_values' => $_POST
+            ]);
             Flash::setFlash('Data pelanggan berhasil ditambahkan.', 'success');
         } else {
             Flash::setFlash('Gagal menambahkan data pelanggan.', 'danger');
@@ -79,8 +82,14 @@ class Pelanggan extends Controller {
         }
         $_POST['id_unit'] = $unitId;
 
+        $oldPelanggan = !empty($_POST['id_pelanggan']) ? $this->model('Pelanggan')->getPelangganById($_POST['id_pelanggan'], $this->tenantId()) : null;
         $affected = $this->model('Pelanggan')->ubahDataPelanggan($_POST, $this->tenantId());
         if ($affected > 0) {
+            Logger::log('UPDATE_PELANGGAN', 'Pelanggan', "Memperbarui data pelanggan '" . ($_POST['nama_pelanggan'] ?? '-') . "'.", [
+                'record_id' => $_POST['id_pelanggan'] ?? null,
+                'old_values' => $oldPelanggan,
+                'new_values' => $_POST
+            ]);
             Flash::setFlash('Data pelanggan berhasil diubah.', 'success');
         } elseif ($this->model('Pelanggan')->getPelangganById($_POST['id_pelanggan'] ?? 0, $this->tenantId())) {
             Flash::setFlash('Tidak ada perubahan pada data pelanggan.', 'info');
@@ -99,7 +108,12 @@ class Pelanggan extends Controller {
             exit;
         }
         
+        $oldPelanggan = $this->model('Pelanggan')->getPelangganById($id, $this->tenantId());
         if ($this->model('Pelanggan')->hapusDataPelanggan($id, $this->tenantId()) > 0) {
+            Logger::log('DELETE_PELANGGAN', 'Pelanggan', "Menghapus pelanggan '" . ($oldPelanggan['nama_pelanggan'] ?? "ID #{$id}") . "'.", [
+                'record_id' => $id,
+                'old_values' => $oldPelanggan
+            ]);
             Flash::setFlash('Data pelanggan berhasil dihapus.', 'success');
         } else {
             Flash::setFlash('Gagal menghapus data pelanggan.', 'danger');

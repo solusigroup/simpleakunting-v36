@@ -62,6 +62,10 @@ class TutupBuku extends Controller {
             try {
                 $result = $tutupBukuModel->prosesTutupBuku($periode, $tipeProses, $this->tenantId(), $userId);
                 if ($result['status']) {
+                    Logger::log('CLOSE_PERIOD', 'Tutup Buku', "Menutup buku periode {$periode} ({$tipeProses}).", [
+                        'record_id' => $periode,
+                        'new_values' => ['periode' => $periode, 'tipe_proses' => $tipeProses]
+                    ]);
                     Flash::setFlash("Proses tutup buku periode {$periode} ({$tipeProses}) berhasil diselesaikan. Periode telah dikunci dan jurnal penutup otomatis dibuat.", 'success');
                 }
             } catch (Exception $e) {
@@ -82,6 +86,9 @@ class TutupBuku extends Controller {
         $tutupBukuModel = $this->model('TutupBuku');
         try {
             if ($tutupBukuModel->bukaKembaliPeriode($id, $this->tenantId())) {
+                Logger::log('REOPEN_PERIOD', 'Tutup Buku', "Membuka kembali periode tutup buku ID #{$id}.", [
+                    'record_id' => $id
+                ]);
                 Flash::setFlash('Periode berhasil dibuka kembali. Jurnal penutup terkait telah dihapus dan transaksi pada periode tersebut kini dapat disesuaikan kembali.', 'success');
             }
         } catch (Exception $e) {

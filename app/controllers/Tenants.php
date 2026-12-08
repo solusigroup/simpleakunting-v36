@@ -44,6 +44,10 @@ class Tenants extends Controller
         }
 
         if ($this->model('Tenants')->tambahTenant($_POST) > 0) {
+            Logger::log('CREATE_TENANT', 'Tenants', "Menambahkan tenant baru '" . ($_POST['name'] ?? '-') . "' (" . ($_POST['code'] ?? '-') . ").", [
+                'tenant_id' => null,
+                'new_values' => $_POST
+            ]);
             Flash::setFlash('Berhasil', 'Tenant baru telah ditambahkan', 'success');
         } else {
             Flash::setFlash('Gagal', 'Terjadi kesalahan saat menambah tenant', 'danger');
@@ -64,7 +68,14 @@ class Tenants extends Controller
             $_POST['kluster_wilayah_id'] = Auth::getKlusterWilayahId();
         }
 
+        $oldTenant = !empty($_POST['id']) ? $this->model('Tenants')->getTenantById($_POST['id']) : null;
         if ($this->model('Tenants')->ubahTenant($_POST) > 0) {
+            Logger::log('UPDATE_TENANT', 'Tenants', "Memperbarui data tenant '" . ($_POST['name'] ?? '-') . "' (ID: " . ($_POST['id'] ?? '-') . ").", [
+                'tenant_id' => null,
+                'record_id' => $_POST['id'] ?? null,
+                'old_values' => $oldTenant,
+                'new_values' => $_POST
+            ]);
             Flash::setFlash('Berhasil', 'Data tenant telah diperbarui', 'success');
         } else {
             Flash::setFlash('Gagal', 'Tidak ada perubahan data', 'info');
@@ -84,7 +95,13 @@ class Tenants extends Controller
             }
         }
 
+        $oldTenant = $this->model('Tenants')->getTenantById($id);
         if ($this->model('Tenants')->hapusTenant($id) > 0) {
+            Logger::log('DELETE_TENANT', 'Tenants', "Menghapus tenant '" . ($oldTenant['name'] ?? "ID #{$id}") . "'.", [
+                'tenant_id' => null,
+                'record_id' => $id,
+                'old_values' => $oldTenant
+            ]);
             Flash::setFlash('Berhasil', 'Tenant telah dihapus', 'success');
         } else {
             Flash::setFlash('Gagal', 'Gagal menghapus tenant', 'danger');
@@ -123,6 +140,11 @@ class Tenants extends Controller
             $_SESSION['database_type'] = $tenant['database_type'];
             $_SESSION['impersonating'] = true;
 
+            Logger::log('SWITCH_TENANT_START', 'Tenants', "Superadmin masuk ke dashboard tenant '{$tenant['name']}' (Mode Monitoring).", [
+                'tenant_id' => $tenant['id'],
+                'record_id' => $tenant['id']
+            ]);
+
             Flash::setFlash('Berhasil', 'Anda sekarang berada di dashboard ' . $tenant['name'], 'success');
             header('Location: ' . BASEURL . '/dashboard');
         } else {
@@ -134,7 +156,11 @@ class Tenants extends Controller
 
     public function central()
     {
+        $prevTenant = Auth::user()['tenant_name'] ?? null;
         Auth::stopImpersonating();
+        Logger::log('SWITCH_TENANT_STOP', 'Tenants', "Kembali ke Dashboard Central" . ($prevTenant ? " dari tenant '{$prevTenant}'." : '.'), [
+            'tenant_id' => null
+        ]);
 
         Flash::setFlash('Berhasil', 'Kembali ke Dashboard Central', 'info');
         header('Location: ' . BASEURL . '/dashboard');

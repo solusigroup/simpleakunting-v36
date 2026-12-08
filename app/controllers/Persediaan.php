@@ -30,6 +30,10 @@ class Persediaan extends Controller {
         }
 
         if ($this->model('Persediaan')->tambahDataBarang($_POST, $this->tenantId()) > 0) {
+            Logger::log('CREATE_BARANG', 'Persediaan', "Menambahkan barang '" . ($_POST['kode_barang'] ?? '') . " - " . ($_POST['nama_barang'] ?? '') . "'.", [
+                'record_id' => $_POST['kode_barang'] ?? null,
+                'new_values' => $_POST
+            ]);
             Flash::setFlash('Data barang berhasil ditambahkan.', 'success');
         } else {
             Flash::setFlash('Gagal menambahkan data barang.', 'danger');
@@ -48,7 +52,14 @@ class Persediaan extends Controller {
     }
 
     public function update() {
+        $idBarang = $_POST['id_barang'] ?? null;
+        $oldBarang = $idBarang ? $this->model('Persediaan')->getBarangById($idBarang, $this->tenantId()) : null;
         if ($this->model('Persediaan')->ubahDataBarang($_POST, $this->tenantId()) > 0) {
+            Logger::log('UPDATE_BARANG', 'Persediaan', "Memperbarui barang '" . ($_POST['nama_barang'] ?? '') . "' (ID: {$idBarang}).", [
+                'record_id' => $idBarang,
+                'old_values' => $oldBarang,
+                'new_values' => $_POST
+            ]);
             Flash::setFlash('Data barang berhasil diubah.', 'success');
         } else {
             Flash::setFlash('Gagal mengubah data barang.', 'danger');
@@ -65,7 +76,12 @@ class Persediaan extends Controller {
             exit;
         }
         
+        $oldBarang = $this->model('Persediaan')->getBarangById($id, $this->tenantId());
         if ($this->model('Persediaan')->hapusDataBarang($id, $this->tenantId()) > 0) {
+            Logger::log('DELETE_BARANG', 'Persediaan', "Menghapus barang '" . ($oldBarang['nama_barang'] ?? "ID #{$id}") . "'.", [
+                'record_id' => $id,
+                'old_values' => $oldBarang
+            ]);
             Flash::setFlash('Data barang berhasil dihapus.', 'success');
         } else {
             Flash::setFlash('Gagal menghapus data barang.', 'danger');
@@ -105,6 +121,9 @@ class Persediaan extends Controller {
                 }
                 if (!empty($dataToInsert)) {
                     $this->model('Persediaan')->importFromExcel($dataToInsert, $this->tenantId());
+                    Logger::log('IMPORT_BARANG', 'Persediaan', 'Mengimpor ' . count($dataToInsert) . ' item persediaan dari Excel.', [
+                        'new_values' => ['jumlah_item' => count($dataToInsert)]
+                    ]);
                     Flash::setFlash('Data persediaan berhasil diimpor.', 'success');
                 }
             } catch (Exception $e) {

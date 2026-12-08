@@ -35,6 +35,10 @@ class Pembelian extends Controller {
         $pemasok = $this->model('Pemasok')->getPemasokById($_POST['id_pemasok'], $this->tenantId());
         $_POST['nama_pemasok'] = $pemasok['nama_pemasok'];
         if ($this->model('Pembelian')->simpanPembelian($_POST, $this->tenantId())) {
+            Logger::log('CREATE_PEMBELIAN', 'Pembelian', "Mencatat faktur pembelian '" . ($_POST['no_faktur_pembelian'] ?? '-') . "'.", [
+                'record_id' => $_POST['no_faktur_pembelian'] ?? null,
+                'new_values' => $_POST
+            ]);
             Flash::setFlash('Transaksi pembelian berhasil disimpan dan dijurnal.', 'success');
             header('Location: ' . BASEURL . '/pembelian');
             exit;
@@ -85,6 +89,10 @@ class Pembelian extends Controller {
         }
         
         if ($this->model('Pembelian')->hapusPembelian($id, $this->tenantId())) {
+            Logger::log('DELETE_PEMBELIAN', 'Pembelian', "Membatalkan faktur pembelian '" . ($pembelian['no_faktur_pembelian'] ?? "ID #{$id}") . "'.", [
+                'record_id' => $id,
+                'old_values' => $pembelian
+            ]);
             Flash::setFlash('Transaksi pembelian berhasil dibatalkan.', 'success');
         }
         header('Location: ' . BASEURL . '/pembelian');

@@ -53,6 +53,10 @@ class Penjualan extends Controller {
         }
 
         if ($this->model('Penjualan')->simpanPenjualan($_POST, $this->tenantId())) {
+            Logger::log('CREATE_PENJUALAN', 'Penjualan', "Mencatat faktur penjualan '" . ($_POST['no_faktur'] ?? '-') . "' ({$metode}).", [
+                'record_id' => $_POST['no_faktur'] ?? null,
+                'new_values' => $_POST
+            ]);
             Flash::setFlash('Transaksi penjualan berhasil disimpan dan dijurnal.', 'success');
             header('Location: ' . BASEURL . '/penjualan');
         } else {
@@ -100,6 +104,10 @@ class Penjualan extends Controller {
         }
 
         if ($this->model('Penjualan')->hapusPenjualan($id, $this->tenantId())) {
+            Logger::log('DELETE_PENJUALAN', 'Penjualan', "Membatalkan faktur penjualan '" . ($penjualan['no_faktur'] ?? "ID #{$id}") . "'.", [
+                'record_id' => $id,
+                'old_values' => $penjualan
+            ]);
             Flash::setFlash('Transaksi penjualan berhasil dibatalkan.', 'success');
         }
         header('Location: ' . BASEURL . '/penjualan');

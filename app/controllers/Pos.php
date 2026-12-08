@@ -189,6 +189,10 @@ class Pos extends Controller {
                 $posId = $posModel->simpanTransaksiPos($posData, $tenantId);
 
                 if ($posId) {
+                    Logger::log('CREATE_POS', 'Point of Sales', "Transaksi POS '{$no_receipt}' sebesar Rp " . number_format($total, 0, ',', '.'), [
+                        'record_id' => $no_receipt,
+                        'new_values' => $posData
+                    ]);
                     echo json_encode([
                         'success' => true,
                         'message' => 'Transaksi POS berhasil disimpan!',
@@ -295,6 +299,10 @@ class Pos extends Controller {
             $this->db->bind('tenant_id', $tenantId);
             $this->db->execute();
 
+            Logger::log('VOID_POS', 'Point of Sales', "Membatalkan (VOID) transaksi POS #{$transaksi['no_receipt']}.", [
+                'record_id' => $id,
+                'old_values' => $transaksi
+            ]);
             Flash::setFlash('Transaksi POS #' . $transaksi['no_receipt'] . ' berhasil dibatalkan (VOID).', 'success');
         } else {
             Flash::setFlash('Gagal membatalkan transaksi POS.', 'danger');

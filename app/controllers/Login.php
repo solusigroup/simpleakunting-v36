@@ -48,6 +48,7 @@ class Login extends Controller {
         if ($ipCheck['is_blocked'] || $userCheck['is_blocked']) {
             $retryAfter = max($ipCheck['retry_after'], $userCheck['retry_after']);
             $minutes = ceil($retryAfter / 60);
+            Logger::logFailedLogin($nama_user, "Login diblokir sementara oleh rate limiter ({$minutes} menit).");
             Flash::setFlash("Terlalu banyak percobaan login yang gagal. Akses diblokir sementara. Silakan coba lagi dalam {$minutes} menit.", 'danger');
             header('Location: ' . BASEURL . '/login');
             exit;
@@ -81,6 +82,7 @@ class Login extends Controller {
 
         // 2. Verifikasi Password
         if (!$user || !password_verify($password, $user['password_hash'])) {
+            Logger::logFailedLogin($nama_user, 'Percobaan login gagal: Nama pengguna atau sandi salah.', $user ?: null);
             $handleAuthFailure('Nama pengguna atau sandi salah.');
         }
 
@@ -88,6 +90,7 @@ class Login extends Controller {
         if ($login_type === 'central') {
             // Login Central harus role Superadmin atau Penyelia Wilayah
             if ($user['role'] !== 'Superadmin' && $user['role'] !== 'Penyelia Wilayah') {
+                Logger::logFailedLogin($nama_user, 'Percobaan login Central ditolak: Tidak memiliki otoritas Central.', $user, null);
                 $handleAuthFailure('Akses Ditolak! Akun Anda tidak memiliki otoritas Central.');
             }
             // Pastikan login central tidak membawa context tenant
@@ -100,10 +103,12 @@ class Login extends Controller {
             $tenant = $this->model('Tenants')->getTenantByCode($tenant_code);
 
             if (!$tenant) {
+                Logger::logFailedLogin($nama_user, "Percobaan login gagal: Kode Bisnis '{$tenant_code}' tidak ditemukan.", $user);
                 $handleAuthFailure('Kode Bisnis tidak ditemukan atau tidak aktif.');
             }
 
             if ($user['tenant_id'] != $tenant['id']) {
+                Logger::logFailedLogin($nama_user, "Percobaan login gagal: User '{$nama_user}' tidak terdaftar di tenant '{$tenant['name']}'.", $user, $tenant['id']);
                 $handleAuthFailure('Pengguna tidak terdaftar di bisnis ' . $tenant['name'] . '.');
             }
             
@@ -131,7 +136,15 @@ class Login extends Controller {
 
         // Jika semua lolos, atur sesi
         Auth::setUser($user, $permissions);
-        Logger::log('LOGIN', 'Authentication', 'User successfully logged in.');
+        Logger::log('LOGIN', 'Authentication', 'User berhasil login (' . ($login_type === 'central' ? 'Central' : 'Tenant') . ').', [
+            'record_id' => $user['id_user'],
+            'new_values' => [
+                'login_type' => $login_type,
+                'tenant_id' => $user['tenant_id'] ?? null,
+                'tenant_name' => $user['tenant_name'] ?? null,
+                'role' => $user['role'],
+            ]
+        ]);
         header('Location: ' . BASEURL . '/dashboard');
         exit;
     }
@@ -140,6 +153,11 @@ class Login extends Controller {
      * Menangani proses logout.
      */
     public function logout() {
+        if (Auth::isLoggedIn()) {
+            Logger::log('LOGOUT', 'Authentication', 'User keluar (logout) dari sistem.', [
+                'record_id' => Auth::user()['id'] ?? null
+            ]);
+        }
         Auth::logout();
         header('Location: ' . BASEURL);
         exit;

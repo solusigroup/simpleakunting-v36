@@ -831,20 +831,13 @@ class Laporan extends Controller {
 
 
     public function audit() {
-        if (!Auth::isAdmin() && !Auth::isActuallySuperadmin()) {
-            Flash::setFlash('Akses Ditolak', 'Hanya Administrator yang dapat melihat log aktivitas.', 'danger');
+        if (!Auth::canAccessAuditTrail()) {
+            Flash::setFlash('Akses Ditolak', 'Hanya Admin atau Superadmin yang dapat melihat Audit Trail.', 'danger');
             header('Location: ' . BASEURL . '/laporan');
             exit;
         }
-        $data['judul'] = 'Audit Log Aktivitas';
-        // Ambil 100 log terbaru untuk tenant ini
-        $this->db->query("SELECT * FROM activity_logs WHERE tenant_id = :tenant_id ORDER BY created_at DESC LIMIT 100");
-        $this->db->bind('tenant_id', $this->tenantId());
-        $data['logs'] = $this->db->resultSet();
-        
-        $this->view('templates/header', $data);
-        $this->view('laporan/audit', $data);
-        $this->view('templates/footer');
+        header('Location: ' . BASEURL . '/audit');
+        exit;
     }
 
     // --- HELPERS ---

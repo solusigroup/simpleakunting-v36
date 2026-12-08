@@ -34,6 +34,9 @@ class Programs extends Controller
             exit;
         }
         if ($this->model('Program')->tambahProgram($_POST, $this->tenantId()) > 0) {
+            Logger::log('CREATE_PROGRAM', 'Program & Dana', "Menambahkan program '" . ($_POST['nama_program'] ?? '-') . "'.", [
+                'new_values' => $_POST
+            ]);
             Flash::setFlash('Berhasil', 'Program baru telah ditambahkan', 'success');
         } else {
             Flash::setFlash('Gagal', 'Terjadi kesalahan saat menambah program', 'danger');
@@ -48,7 +51,13 @@ class Programs extends Controller
             header('Location: ' . BASEURL . '/programs');
             exit;
         }
+        $oldProgram = !empty($_POST['id_program']) ? $this->model('Program')->getProgramById($_POST['id_program'], $this->tenantId()) : null;
         if ($this->model('Program')->ubahProgram($_POST, $this->tenantId()) > 0) {
+            Logger::log('UPDATE_PROGRAM', 'Program & Dana', "Memperbarui program '" . ($_POST['nama_program'] ?? '-') . "'.", [
+                'record_id' => $_POST['id_program'] ?? null,
+                'old_values' => $oldProgram,
+                'new_values' => $_POST
+            ]);
             Flash::setFlash('Berhasil', 'Data program telah diperbarui', 'success');
         } else {
             Flash::setFlash('Gagal', 'Tidak ada perubahan data', 'info');
@@ -63,7 +72,12 @@ class Programs extends Controller
             header('Location: ' . BASEURL . '/programs');
             exit;
         }
+        $oldProgram = $this->model('Program')->getProgramById($id, $this->tenantId());
         if ($this->model('Program')->hapusProgram($id, $this->tenantId()) > 0) {
+            Logger::log('DELETE_PROGRAM', 'Program & Dana', "Menghapus program '" . ($oldProgram['nama_program'] ?? "ID #{$id}") . "'.", [
+                'record_id' => $id,
+                'old_values' => $oldProgram
+            ]);
             Flash::setFlash('Berhasil', 'Program telah dihapus', 'success');
         } else {
             Flash::setFlash('Gagal', 'Gagal menghapus program', 'danger');

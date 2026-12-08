@@ -27,6 +27,10 @@ class Penawaran extends Controller {
 
     public function simpan() {
         if ($this->model('Penawaran')->simpanPenawaran($_POST, $this->tenantId())) {
+            Logger::log('CREATE_PENAWARAN', 'Penawaran Harga', "Membuat penawaran '" . ($_POST['no_penawaran'] ?? '-') . "'.", [
+                'record_id' => $_POST['no_penawaran'] ?? null,
+                'new_values' => $_POST
+            ]);
             Flash::setFlash('Penawaran berhasil disimpan.', 'success');
             header('Location: ' . BASEURL . '/penawaran');
         } else {
@@ -96,6 +100,10 @@ class Penawaran extends Controller {
 
         if ($this->model('Penjualan')->simpanPenjualan($dataPenjualan, $this->tenantId())) {
             $this->model('Penawaran')->updateStatus($id, 'Invoiced', $this->tenantId());
+            Logger::log('CONVERT_PENAWARAN', 'Penawaran Harga', "Mengonversi penawaran '{$penawaran['no_penawaran']}' menjadi Faktur '{$dataPenjualan['no_faktur']}'.", [
+                'record_id' => $id,
+                'new_values' => ['no_faktur' => $dataPenjualan['no_faktur']]
+            ]);
             Flash::setFlash('Penawaran berhasil dikonversi menjadi Faktur Penjualan.', 'success');
             header('Location: ' . BASEURL . '/penjualan');
         } else {

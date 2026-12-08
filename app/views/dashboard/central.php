@@ -1,7 +1,14 @@
-<div class="row">
-    <div class="col-md-12">
-        <h2 class="mb-4 text-primary">Central Monitoring Dashboard</h2>
+<div class="row mb-4 align-items-center">
+    <div class="col-md-8">
+        <h2 class="mb-0 text-primary">Central Monitoring Dashboard</h2>
     </div>
+    <?php if (Auth::isSuperadmin()): ?>
+    <div class="col-md-4 text-md-end mt-2 mt-md-0">
+        <a href="<?php echo BASEURL; ?>/audit" class="btn btn-outline-primary rounded-pill px-3 shadow-sm">
+            <i class="bi bi-shield-check me-1"></i> Audit Trail Global
+        </a>
+    </div>
+    <?php endif; ?>
 </div>
 
 <div class="row g-4 mb-5">

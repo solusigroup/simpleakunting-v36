@@ -29,6 +29,10 @@ class Produksi extends Controller {
         $this->checkPeriodLock($_POST['tanggal'], BASEURL . '/produksi');
         
         if ($this->model('Produksi')->tambahProduksi($_POST, $this->tenantId())) {
+            Logger::log('CREATE_PRODUCTION', 'Manufacturing', "Membuat perintah produksi '" . ($_POST['no_produksi'] ?? '-') . "'.", [
+                'record_id' => $_POST['no_produksi'] ?? null,
+                'new_values' => $_POST
+            ]);
             Flash::setFlash('Perintah produksi berhasil dibuat.', 'success');
             header('Location: ' . BASEURL . '/produksi');
             exit;
@@ -46,7 +50,11 @@ class Produksi extends Controller {
         }
 
         if ($this->model('Produksi')->selesaikanProduksi($id, $_POST, $this->tenantId())) {
-            Logger::log('FINISH_PRODUCTION', 'Manufacturing', "Finished Production Order ID: $id");
+            Logger::log('FINISH_PRODUCTION', 'Manufacturing', "Menyelesaikan perintah produksi '" . ($produksi['no_produksi'] ?? "ID #{$id}") . "'.", [
+                'record_id' => $id,
+                'old_values' => $produksi,
+                'new_values' => $_POST
+            ]);
             Flash::setFlash('Produksi berhasil diselesaikan. Stok dan jurnal telah diperbarui.', 'success');
         }
         header('Location: ' . BASEURL . '/produksi');
@@ -54,7 +62,12 @@ class Produksi extends Controller {
     }
 
     public function hapus($id) {
+        $oldProduksi = $this->model('Produksi')->getProduksiById($id, $this->tenantId());
         if ($this->model('Produksi')->hapusProduksi($id, $this->tenantId())) {
+            Logger::log('DELETE_PRODUCTION', 'Manufacturing', "Menghapus perintah produksi '" . ($oldProduksi['no_produksi'] ?? "ID #{$id}") . "'.", [
+                'record_id' => $id,
+                'old_values' => $oldProduksi
+            ]);
             Flash::setFlash('Perintah produksi berhasil dihapus.', 'success');
         }
         header('Location: ' . BASEURL . '/produksi');

@@ -164,6 +164,17 @@ class Auth {
         return false;
     }
 
+    public static function isSuperadmin() {
+        self::startSession();
+        if (self::hasRole('Superadmin')) return true;
+        if (isset($_SESSION['original_user']) && $_SESSION['original_user']['role'] === 'Superadmin') return true;
+        return false;
+    }
+
+    public static function canAccessAuditTrail() {
+        return self::isLoggedIn() && (self::isAdmin() || self::isSuperadmin());
+    }
+
     public static function isStaff() {
         return self::hasRole('Staff');
     }

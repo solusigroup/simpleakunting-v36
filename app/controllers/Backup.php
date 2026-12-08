@@ -23,6 +23,13 @@ class Backup extends Controller {
             $safeTenantName = preg_replace('/[^a-zA-Z0-9_-]/', '_', $rawName);
             $filename = 'backup_' . $safeTenantName . '_' . date('Y-m-d_H-i-s') . '.sql';
         }
+
+        Logger::log('EXPORT_BACKUP', 'Backup Database', "Mengunduh backup SQL ({$filename}).", [
+            'new_values' => [
+                'filename' => $filename,
+                'mode' => ($isSuperadmin && empty($tenant_id)) ? 'Full System' : 'Tenant'
+            ]
+        ]);
         
         // Header untuk download file
         header('Content-Type: application/octet-stream');

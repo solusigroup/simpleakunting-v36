@@ -43,6 +43,9 @@ class Pemasok extends Controller {
         $_POST['id_unit'] = $unitId;
 
         if ($this->model('Pemasok')->tambahDataPemasok($_POST, $this->tenantId()) > 0) {
+            Logger::log('CREATE_PEMASOK', 'Pemasok', "Menambahkan pemasok '" . ($_POST['nama_pemasok'] ?? '-') . "'.", [
+                'new_values' => $_POST
+            ]);
             Flash::setFlash('Data pemasok berhasil ditambahkan.', 'success');
         } else {
             Flash::setFlash('Gagal menambahkan data pemasok.', 'danger');
@@ -79,8 +82,14 @@ class Pemasok extends Controller {
         }
         $_POST['id_unit'] = $unitId;
 
+        $oldPemasok = !empty($_POST['id_pemasok']) ? $this->model('Pemasok')->getPemasokById($_POST['id_pemasok'], $this->tenantId()) : null;
         $affected = $this->model('Pemasok')->ubahDataPemasok($_POST, $this->tenantId());
         if ($affected > 0) {
+            Logger::log('UPDATE_PEMASOK', 'Pemasok', "Memperbarui data pemasok '" . ($_POST['nama_pemasok'] ?? '-') . "'.", [
+                'record_id' => $_POST['id_pemasok'] ?? null,
+                'old_values' => $oldPemasok,
+                'new_values' => $_POST
+            ]);
             Flash::setFlash('Data pemasok berhasil diubah.', 'success');
         } elseif ($this->model('Pemasok')->getPemasokById($_POST['id_pemasok'] ?? 0, $this->tenantId())) {
             Flash::setFlash('Tidak ada perubahan pada data pemasok.', 'info');
@@ -98,7 +107,12 @@ class Pemasok extends Controller {
             exit;
         }
         
+        $oldPemasok = $this->model('Pemasok')->getPemasokById($id, $this->tenantId());
         if ($this->model('Pemasok')->hapusDataPemasok($id, $this->tenantId()) > 0) {
+            Logger::log('DELETE_PEMASOK', 'Pemasok', "Menghapus pemasok '" . ($oldPemasok['nama_pemasok'] ?? "ID #{$id}") . "'.", [
+                'record_id' => $id,
+                'old_values' => $oldPemasok
+            ]);
             Flash::setFlash('Data pemasok berhasil dihapus.', 'success');
         } else {
             Flash::setFlash('Gagal menghapus data pemasok.', 'danger');

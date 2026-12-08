@@ -79,11 +79,11 @@
                 </li>
                 <?php endif; ?>
                 <li class="nav-item">
-                    <a class="nav-link <?php echo (in_array($current_controller, ['tenants', 'central', 'klusterwilayah'])) ? 'active' : ''; ?>"
+                    <a class="nav-link <?php echo (in_array($current_controller, ['tenants', 'central', 'klusterwilayah']) || ($current_controller == 'audit' && $user['tenant_id'] === null)) ? 'active' : ''; ?>"
                         data-bs-toggle="collapse" href="#centralCollapse">
                         <i class="bi bi-shield-lock-fill"></i> Central Admin <i class="bi bi-chevron-down ms-auto"></i>
                     </a>
-                    <div class="collapse <?php echo (in_array($current_controller, ['tenants', 'central', 'klusterwilayah'])) ? 'show' : ''; ?>"
+                    <div class="collapse <?php echo (in_array($current_controller, ['tenants', 'central', 'klusterwilayah']) || ($current_controller == 'audit' && $user['tenant_id'] === null)) ? 'show' : ''; ?>"
                         id="centralCollapse">
                         <a class="nav-link ms-4 py-1 <?php echo ($current_controller == 'tenants') ? 'fw-bold text-white' : ''; ?>"
                             href="<?php echo BASEURL; ?>/tenants">
@@ -111,6 +111,12 @@
                             href="<?php echo BASEURL; ?>/central/agregat">
                             <i class="bi bi-bar-chart-steps"></i> Laporan Agregat
                         </a>
+                        <?php if (Auth::isSuperadmin()): ?>
+                        <a class="nav-link ms-4 py-1 <?php echo ($current_controller == 'audit') ? 'fw-bold text-white' : ''; ?>"
+                            href="<?php echo BASEURL; ?>/audit">
+                            <i class="bi bi-shield-check"></i> Audit Trail
+                        </a>
+                        <?php endif; ?>
                     </div>
                 </li>
             <?php endif; ?>
@@ -324,13 +330,13 @@
                 <?php endif; ?>
                 <?php if (Auth::hasPermission('fin_laporan')): ?>
                     <li class="nav-item">
-                        <a class="nav-link <?php echo ($current_controller == 'laporan') ? 'active' : ''; ?>"
+                        <a class="nav-link <?php echo ($current_controller == 'laporan' || $current_controller == 'audit') ? 'active' : ''; ?>"
                             data-bs-toggle="collapse" href="#laporanCollapse">
                             <i class="bi bi-pie-chart-fill text-info"></i> 
                             <span>Laporan</span>
                             <i class="bi bi-chevron-down ms-auto"></i>
                         </a>
-                        <div class="collapse <?php echo ($current_controller == 'laporan') ? 'show' : ''; ?>" id="laporanCollapse">
+                        <div class="collapse <?php echo ($current_controller == 'laporan' || $current_controller == 'audit') ? 'show' : ''; ?>" id="laporanCollapse">
                             <a class="nav-link ms-4 py-1 <?php echo ($current_controller == 'laporan' && (empty($url_parts[1]) || $url_parts[1] == 'index')) ? 'fw-bold text-white' : ''; ?>" 
                                 href="<?php echo BASEURL; ?>/laporan">
                                 <i class="bi bi-grid-fill"></i> Pusat Laporan
@@ -343,7 +349,20 @@
                                 href="<?php echo BASEURL; ?>/laporan/keuanganFiskal">
                                 <i class="bi bi-file-earmark-spreadsheet-fill text-warning"></i> Keuangan Fiskal (1771)
                             </a>
+                            <?php if (Auth::canAccessAuditTrail()): ?>
+                            <a class="nav-link ms-4 py-1 <?php echo ($current_controller == 'audit' || ($current_controller == 'laporan' && ($url_parts[1] ?? '') == 'audit')) ? 'fw-bold text-white' : ''; ?>" 
+                                href="<?php echo BASEURL; ?>/audit">
+                                <i class="bi bi-shield-check text-success"></i> Audit Trail
+                            </a>
+                            <?php endif; ?>
                         </div>
+                    </li>
+                <?php elseif (Auth::canAccessAuditTrail()): ?>
+                    <li class="nav-item">
+                        <a class="nav-link <?php echo ($current_controller == 'audit') ? 'active' : ''; ?>"
+                            href="<?php echo BASEURL; ?>/audit">
+                            <i class="bi bi-shield-check text-success"></i> Audit Trail
+                        </a>
                     </li>
                 <?php endif; ?>
                 <?php if (Auth::hasPermission('fin_tutup_buku') || Auth::isAdmin() || Auth::isManager()): ?>
@@ -472,6 +491,10 @@
                                                 class="bi bi-people me-2"></i> User Management</a></li>
                                     <li><a class="dropdown-item rounded-2" href="<?php echo BASEURL; ?>/role"><i
                                                 class="bi bi-shield-check me-2"></i> Role Management</a></li>
+                                <?php endif; ?>
+                                <?php if (Auth::canAccessAuditTrail()): ?>
+                                    <li><a class="dropdown-item rounded-2" href="<?php echo BASEURL; ?>/audit"><i
+                                                class="bi bi-clock-history me-2"></i> Audit Trail</a></li>
                                 <?php endif; ?>
                                 <li>
                                     <hr class="dropdown-divider">

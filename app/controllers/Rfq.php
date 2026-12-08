@@ -26,6 +26,10 @@ class Rfq extends Controller {
 
     public function simpan() {
         if ($this->model('Rfq')->simpanRFQ($_POST, $this->tenantId())) {
+            Logger::log('CREATE_RFQ', 'RFQ', "Membuat RFQ '" . ($_POST['no_rfq'] ?? '-') . "'.", [
+                'record_id' => $_POST['no_rfq'] ?? null,
+                'new_values' => $_POST
+            ]);
             Flash::setFlash('RFQ berhasil disimpan.', 'success');
             header('Location: ' . BASEURL . '/rfq');
         } else {
@@ -98,6 +102,10 @@ class Rfq extends Controller {
 
         if ($this->model('Pembelian')->simpanPembelian($dataPembelian, $this->tenantId())) {
             $this->model('Rfq')->updateStatus($id, 'Ordered', $this->tenantId());
+            Logger::log('CONVERT_RFQ', 'RFQ', "Mengonversi RFQ '{$rfq['no_rfq']}' menjadi Faktur Pembelian '{$dataPembelian['no_faktur_pembelian']}'.", [
+                'record_id' => $id,
+                'new_values' => ['no_faktur_pembelian' => $dataPembelian['no_faktur_pembelian']]
+            ]);
             Flash::setFlash('RFQ berhasil dikonversi menjadi Faktur Pembelian.', 'success');
             header('Location: ' . BASEURL . '/pembelian');
         } else {

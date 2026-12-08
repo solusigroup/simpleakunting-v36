@@ -36,6 +36,9 @@ class SimpanPinjam extends Controller {
         $spModel = $this->model('SimpanPinjam');
         $newStatus = $spModel->toggleStatusAktif($this->tenantId());
         $statusStr = $newStatus ? 'diaktifkan' : 'dinonaktifkan';
+        Logger::log('TOGGLE_SP_STATUS', 'Simpan Pinjam', "Modul Simpan Pinjam {$statusStr}.", [
+            'new_values' => ['aktif' => (bool)$newStatus]
+        ]);
         Flash::setFlash('Berhasil', "Unit Usaha Jasa Keuangan (Simpan Pinjam) berhasil {$statusStr}.", 'success');
         header('Location: ' . BASEURL . '/simpanpinjam');
         exit;
@@ -94,6 +97,9 @@ class SimpanPinjam extends Controller {
 
         $spModel = $this->model('SimpanPinjam');
         $spModel->simpanPengaturan($_POST, $this->tenantId());
+        Logger::log('UPDATE_SP_SETTINGS', 'Simpan Pinjam', 'Memperbarui parameter & COA Simpan Pinjam.', [
+            'new_values' => $_POST
+        ]);
         Flash::setFlash('Berhasil', 'Pengaturan parameter & COA Simpan Pinjam berhasil disimpan.', 'success');
         header('Location: ' . BASEURL . '/simpanpinjam/pengaturan');
         exit;
@@ -136,10 +142,19 @@ class SimpanPinjam extends Controller {
 
         $spModel = $this->model('SimpanPinjam');
         if (!empty($_POST['id_nasabah'])) {
+            $oldNasabah = $spModel->getNasabahById($_POST['id_nasabah'], $this->tenantId());
             $spModel->ubahNasabah($_POST, $this->tenantId());
+            Logger::log('UPDATE_NASABAH', 'Simpan Pinjam', "Memperbarui nasabah '" . ($_POST['nama_lengkap'] ?? $_POST['id_nasabah']) . "'.", [
+                'record_id' => $_POST['id_nasabah'],
+                'old_values' => $oldNasabah,
+                'new_values' => $_POST
+            ]);
             Flash::setFlash('Berhasil', 'Data nasabah berhasil diperbarui.', 'success');
         } else {
             $spModel->tambahNasabah($_POST, $this->tenantId());
+            Logger::log('CREATE_NASABAH', 'Simpan Pinjam', "Mendaftarkan nasabah baru '" . ($_POST['nama_lengkap'] ?? '-') . "'.", [
+                'new_values' => $_POST
+            ]);
             Flash::setFlash('Berhasil', 'Nasabah baru berhasil didaftarkan.', 'success');
         }
         header('Location: ' . BASEURL . '/simpanpinjam/nasabah');
@@ -148,12 +163,17 @@ class SimpanPinjam extends Controller {
 
     public function nasabah_hapus($id) {
         $spModel = $this->model('SimpanPinjam');
+        $oldNasabah = $spModel->getNasabahById($id, $this->tenantId());
         $res = $spModel->hapusNasabah($id, $this->tenantId());
         if ($res === -1) {
             Flash::setFlash('Gagal', 'Nasabah tidak dapat dihapus karena masih memiliki pinjaman aktif.', 'danger');
         } elseif ($res === -2) {
             Flash::setFlash('Gagal', 'Nasabah tidak dapat dihapus karena masih memiliki saldo simpanan.', 'danger');
         } elseif ($res > 0) {
+            Logger::log('DELETE_NASABAH', 'Simpan Pinjam', "Menghapus nasabah ID #{$id}.", [
+                'record_id' => $id,
+                'old_values' => $oldNasabah
+            ]);
             Flash::setFlash('Berhasil', 'Data nasabah berhasil dihapus.', 'success');
         } else {
             Flash::setFlash('Gagal', 'Gagal menghapus data nasabah.', 'danger');
@@ -296,6 +316,10 @@ class SimpanPinjam extends Controller {
         $spModel = $this->model('SimpanPinjam');
         try {
             $spModel->bukaRekening($_POST, $this->tenantId());
+            Logger::log('CREATE_REKENING_SP', 'Simpan Pinjam', "Membuka rekening simpanan '" . ($_POST['no_rekening'] ?? '-') . "'.", [
+                'record_id' => $_POST['no_rekening'] ?? null,
+                'new_values' => $_POST
+            ]);
             Flash::setFlash('Berhasil', 'Rekening simpanan baru berhasil dibuka.', 'success');
         } catch (\Exception $e) {
             Flash::setFlash('Gagal', $e->getMessage(), 'danger');
@@ -314,6 +338,10 @@ class SimpanPinjam extends Controller {
         try {
             $spModel->prosesTransaksiSimpanan($_POST, $this->tenantId());
             $jenis = $_POST['jenis_transaksi'];
+            Logger::log('CREATE_SIMPANAN_TRX', 'Simpan Pinjam', "Transaksi {$jenis} simpanan sebesar Rp " . number_format($_POST['nominal'], 0, ',', '.'), [
+                'record_id' => $_POST['id_rekening'] ?? null,
+                'new_values' => $_POST
+            ]);
             Flash::setFlash('Berhasil', "Transaksi {$jenis} simpanan sebesar Rp " . number_format($_POST['nominal'], 0, ',', '.') . " berhasil diproses.", 'success');
         } catch (\Exception $e) {
             Flash::setFlash('Gagal', $e->getMessage(), 'danger');
@@ -410,6 +438,10 @@ class SimpanPinjam extends Controller {
         $spModel = $this->model('SimpanPinjam');
         try {
             $id = $spModel->ajukanPinjaman($_POST, $this->tenantId());
+            Logger::log('CREATE_PINJAMAN', 'Simpan Pinjam', "Mengajukan pinjaman baru (ID: #{$id}).", [
+                'record_id' => $id,
+                'new_values' => $_POST
+            ]);
             Flash::setFlash('Berhasil', 'Pengajuan pinjaman baru berhasil disimpan.', 'success');
             header('Location: ' . BASEURL . '/simpanpinjam/pinjaman_detail/' . $id);
             exit;
@@ -452,6 +484,10 @@ class SimpanPinjam extends Controller {
             $catatan = $_POST['catatan_persetujuan'] ?? '';
 
             $spModel->prosesPersetujuanPinjaman($id, $status, $nominal, $catatan, $this->tenantId());
+            Logger::log('APPROVE_PINJAMAN', 'Simpan Pinjam', "Persetujuan pinjaman ID #{$id}: {$status}.", [
+                'record_id' => $id,
+                'new_values' => ['status' => $status, 'jumlah_disetujui' => $nominal, 'catatan' => $catatan]
+            ]);
             Flash::setFlash('Berhasil', "Status pinjaman berhasil diperbarui menjadi '{$status}'.", 'success');
             header('Location: ' . BASEURL . '/simpanpinjam/pinjaman_detail/' . $id);
             exit;
@@ -475,6 +511,10 @@ class SimpanPinjam extends Controller {
             $tglCair = $_POST['tanggal_pencairan'] ?? date('Y-m-d');
 
             $spModel->cairkanPinjaman($id, $kodeKas, $tglCair, $this->tenantId());
+            Logger::log('DISBURSE_PINJAMAN', 'Simpan Pinjam', "Mencairkan pinjaman ID #{$id} pada {$tglCair}.", [
+                'record_id' => $id,
+                'new_values' => ['kode_akun_kas_pencairan' => $kodeKas, 'tanggal_pencairan' => $tglCair]
+            ]);
             Flash::setFlash('Berhasil', 'Pinjaman berhasil dicairkan, jadwal angsuran dibuat, dan jurnal pengeluaran kas telah dibukukan.', 'success');
             header('Location: ' . BASEURL . '/simpanpinjam/pinjaman_detail/' . $id);
             exit;
@@ -496,6 +536,10 @@ class SimpanPinjam extends Controller {
             $idJadwal = $_POST['id_jadwal'];
             $idPinjaman = $_POST['id_pinjaman'];
             $spModel->bayarAngsuran($idJadwal, $_POST, $this->tenantId());
+            Logger::log('PAY_ANGSURAN', 'Simpan Pinjam', "Pembayaran angsuran jadwal #{$idJadwal} (Pinjaman ID #{$idPinjaman}).", [
+                'record_id' => $idPinjaman,
+                'new_values' => $_POST
+            ]);
             Flash::setFlash('Berhasil', 'Pembayaran angsuran berhasil diterima dan dibukukan.', 'success');
             header('Location: ' . BASEURL . '/simpanpinjam/pinjaman_detail/' . $idPinjaman);
             exit;

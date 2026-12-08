@@ -49,6 +49,10 @@ class Pembayaran extends Controller {
         $_POST['nama_pemasok'] = $pemasok['nama_pemasok'];
 
         if ($this->model('Pembayaran')->simpanPembayaran($_POST, $this->tenantId())) {
+            Logger::log('CREATE_PEMBAYARAN', 'Pembayaran Pemasok', "Mencatat pembayaran kepada '" . ($_POST['nama_pemasok'] ?? '-') . "'.", [
+                'record_id' => $_POST['no_bukti'] ?? null,
+                'new_values' => $_POST
+            ]);
             Flash::setFlash('Pembayaran kepada pemasok berhasil disimpan.', 'success');
             header('Location: ' . BASEURL . '/pembayaran');
             exit;
@@ -96,6 +100,10 @@ class Pembayaran extends Controller {
         }
         
         if ($this->model('Pembayaran')->hapusPembayaran($id, $this->tenantId())) {
+            Logger::log('DELETE_PEMBAYARAN', 'Pembayaran Pemasok', "Membatalkan pembayaran pemasok '" . ($pembayaran['no_bukti'] ?? "ID #{$id}") . "'.", [
+                'record_id' => $id,
+                'old_values' => $pembayaran
+            ]);
             Flash::setFlash('Pembayaran berhasil dibatalkan.', 'success');
         } else {
             Flash::setFlash('Gagal membatalkan pembayaran.', 'danger');

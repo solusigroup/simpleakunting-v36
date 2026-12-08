@@ -156,6 +156,10 @@ class Analisis extends Controller {
         try {
             $analisisModel = $this->model('Analisis');
             $idJurnal = $analisisModel->sinkronkanJurnalTransaksi($tipe, $idTransaksi, $tenantId);
+            Logger::log('SYNC_JOURNAL', 'Analisis', "Sinkronisasi jurnal otomatis untuk {$tipe} #{$idTransaksi} (Jurnal ID #{$idJurnal}).", [
+                'record_id' => $idTransaksi,
+                'new_values' => ['tipe' => $tipe, 'id_transaksi' => $idTransaksi, 'id_jurnal' => $idJurnal]
+            ]);
             Flash::setFlash("Berhasil membuat dan menyinkronkan entri jurnal (ID Jurnal: #{$idJurnal}) untuk transaksi {$tipe}.", 'success');
         } catch (Exception $e) {
             Flash::setFlash("Gagal menyinkronkan jurnal: " . $e->getMessage(), 'danger');
@@ -182,6 +186,10 @@ class Analisis extends Controller {
             $analisisModel = $this->model('Analisis');
             $success = $analisisModel->bersihkanAnomali($aksi, $idTarget, $tenantId);
             if ($success) {
+                Logger::log('FIX_ANOMALY', 'Analisis', "Membersihkan anomali '{$aksi}' pada target #{$idTarget}.", [
+                    'record_id' => $idTarget,
+                    'new_values' => ['aksi' => $aksi, 'id_target' => $idTarget]
+                ]);
                 Flash::setFlash("Data anomali berhasil dibersihkan dari basis data.", 'success');
             } else {
                 Flash::setFlash("Operasi tidak menghasilkan perubahan.", 'warning');
@@ -212,6 +220,9 @@ class Analisis extends Controller {
             if ($bulkAction === 'purge_all') {
                 $count = $analisisModel->purgeAllFixableAnomalies($tenantId);
                 if ($count > 0) {
+                    Logger::log('BULK_FIX_ANOMALY', 'Analisis', "Sapu bersih {$count} data anomali (purge_all).", [
+                        'new_values' => ['bulk_action' => 'purge_all', 'count' => $count]
+                    ]);
                     Flash::setFlash("Sapu bersih berhasil! Total {$count} data anomali (data yatim / header kosong) telah dibersihkan dari basis data.", 'success');
                 } else {
                     Flash::setFlash("Tidak ditemukan data yatim atau header kosong yang perlu dibersihkan.", 'info');
@@ -225,6 +236,9 @@ class Analisis extends Controller {
 
                 $count = $analisisModel->bulkBersihkanAnomali($selectedItems, $tenantId, $bulkAction);
                 if ($count > 0) {
+                    Logger::log('BULK_FIX_ANOMALY', 'Analisis', "Membersihkan {$count} item anomali secara massal ({$bulkAction}).", [
+                        'new_values' => ['bulk_action' => $bulkAction, 'count' => $count, 'items' => $selectedItems]
+                    ]);
                     Flash::setFlash("Tindakan massal berhasil! Sebanyak {$count} item anomali telah diproses dan dibersihkan.", 'success');
                 } else {
                     Flash::setFlash("Tidak ada perubahan yang dilakukan pada item terpilih.", 'warning');

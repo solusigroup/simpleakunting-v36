@@ -110,6 +110,10 @@ class Jurnal extends Controller {
 
         try {
             if ($this->model('Jurnal')->simpanJurnal($formattedData, $this->tenantId()) > 0) {
+                Logger::log('CREATE_JOURNAL', 'Jurnal Umum', "Membuat entri jurnal '{$_POST['no_transaksi']}' ({$_POST['tanggal']}).", [
+                    'record_id' => $_POST['no_transaksi'],
+                    'new_values' => $formattedData
+                ]);
                 Flash::setFlash('Entri jurnal berhasil disimpan.', 'success');
                 header('Location: ' . BASEURL . '/jurnal');
                 exit;
@@ -198,9 +202,15 @@ class Jurnal extends Controller {
         }
 
         try {
+            $oldJurnal = $this->model('Jurnal')->getJurnalWithDetailsById($_POST['id_jurnal'], $this->tenantId());
             $result = $this->model('Jurnal')->updateJurnal($formattedData, $this->tenantId());
 
             if ($result > 0) {
+                Logger::log('UPDATE_JOURNAL', 'Jurnal Umum', "Memperbarui entri jurnal '{$_POST['no_transaksi']}' (ID: {$_POST['id_jurnal']}).", [
+                    'record_id' => $_POST['id_jurnal'],
+                    'old_values' => $oldJurnal,
+                    'new_values' => $formattedData
+                ]);
                 Flash::setFlash('Entri jurnal berhasil diperbarui.', 'success');
             } elseif ($result < 0) {
                 Flash::setFlash('Gagal! Jurnal ini terkunci dan tidak dapat diubah.', 'warning');
@@ -231,6 +241,10 @@ class Jurnal extends Controller {
         }
 
         if ($this->model('Jurnal')->hapusJurnal($id, $this->tenantId()) > 0) {
+            Logger::log('DELETE_JOURNAL', 'Jurnal Umum', "Menghapus entri jurnal '" . ($jurnal['no_transaksi'] ?? "ID #{$id}") . "'.", [
+                'record_id' => $id,
+                'old_values' => $jurnal
+            ]);
             Flash::setFlash('Entri jurnal berhasil dihapus.', 'success');
         } else {
             Flash::setFlash('Gagal menghapus entri jurnal. Kemungkinan jurnal ini terkunci.', 'danger');

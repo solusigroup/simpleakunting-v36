@@ -32,6 +32,10 @@ class KlusterWilayah extends Controller
     public function tambah()
     {
         if ($this->model('KlusterWilayah')->tambahKluster($_POST) > 0) {
+            Logger::log('CREATE_KLUSTER', 'Kluster Wilayah', "Menambahkan kluster wilayah '" . ($_POST['nama_kabupaten'] ?? '-') . "'.", [
+                'tenant_id' => null,
+                'new_values' => $_POST
+            ]);
             Flash::setFlash('Berhasil', 'Kluster wilayah baru telah ditambahkan', 'success');
         } else {
             Flash::setFlash('Gagal', 'Terjadi kesalahan saat menambah kluster', 'danger');
@@ -41,7 +45,14 @@ class KlusterWilayah extends Controller
 
     public function ubah()
     {
+        $oldKluster = !empty($_POST['id']) ? $this->model('KlusterWilayah')->getKlusterById($_POST['id']) : null;
         if ($this->model('KlusterWilayah')->ubahKluster($_POST) > 0) {
+            Logger::log('UPDATE_KLUSTER', 'Kluster Wilayah', "Memperbarui kluster wilayah '" . ($_POST['nama_kabupaten'] ?? '-') . "'.", [
+                'tenant_id' => null,
+                'record_id' => $_POST['id'] ?? null,
+                'old_values' => $oldKluster,
+                'new_values' => $_POST
+            ]);
             Flash::setFlash('Berhasil', 'Data kluster wilayah telah diperbarui', 'success');
         } else {
             Flash::setFlash('Gagal', 'Tidak ada perubahan data', 'info');
@@ -61,7 +72,13 @@ class KlusterWilayah extends Controller
             return;
         }
 
+        $oldKluster = $this->model('KlusterWilayah')->getKlusterById($id);
         if ($this->model('KlusterWilayah')->hapusKluster($id) > 0) {
+            Logger::log('DELETE_KLUSTER', 'Kluster Wilayah', "Menghapus kluster wilayah '" . ($oldKluster['nama_kabupaten'] ?? "ID #{$id}") . "'.", [
+                'tenant_id' => null,
+                'record_id' => $id,
+                'old_values' => $oldKluster
+            ]);
             Flash::setFlash('Berhasil', 'Kluster wilayah telah dihapus', 'success');
         } else {
             Flash::setFlash('Gagal', 'Gagal menghapus kluster', 'danger');

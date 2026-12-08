@@ -181,6 +181,7 @@
             </div>
         </div>
     </div>
+    <?php if (Auth::canAccessAuditTrail()): ?>
     <div class="col-md-6 mb-4">
         <div class="card border-0 shadow-sm h-100 hover-card">
             <div class="card-body p-4 d-flex align-items-start">
@@ -188,13 +189,14 @@
                     <i class="bi bi-shield-lock-fill fs-4"></i>
                 </div>
                 <div>
-                    <h5 class="fw-bold">Audit Log Aktivitas</h5>
-                    <p class="text-muted small">Jejak aktivitas pengguna untuk keamanan dan audit internal.</p>
-                    <a href="<?php echo BASEURL; ?>/laporan/audit" class="btn btn-secondary btn-sm rounded-pill px-4 mt-2">Buka Log</a>
+                    <h5 class="fw-bold">Audit Trail Aktivitas</h5>
+                    <p class="text-muted small">Rekam jejak aktivitas pengguna, perubahan data, dan peristiwa keamanan untuk Admin &amp; Superadmin.</p>
+                    <a href="<?php echo BASEURL; ?>/audit" class="btn btn-secondary btn-sm rounded-pill px-4 mt-2">Buka Audit Trail</a>
                 </div>
             </div>
         </div>
     </div>
+    <?php endif; ?>
 
     <!-- Kelompok Analisa Bisnis & Diagnostik -->
     <div class="col-md-12 mt-4">
