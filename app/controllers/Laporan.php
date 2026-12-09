@@ -228,6 +228,22 @@ class Laporan extends Controller {
         exit;
     }
 
+    public function penjualan() {
+        $data = $this->_prepareTradeReport('penjualan');
+        $data['judul'] = 'Laporan Penjualan';
+        $this->view('templates/header', $data);
+        $this->view('laporan/penjualan', $data);
+        $this->view('templates/footer');
+    }
+
+    public function pembelian() {
+        $data = $this->_prepareTradeReport('pembelian');
+        $data['judul'] = 'Laporan Pembelian';
+        $this->view('templates/header', $data);
+        $this->view('laporan/pembelian', $data);
+        $this->view('templates/footer');
+    }
+
     // --- EXCEL EXPORT METHODS ---
 
     public function eksporBukuBesar() {
@@ -830,6 +846,36 @@ class Laporan extends Controller {
     }
 
 
+    public function eksporPenjualan() {
+        $data = $this->_prepareTradeReport('penjualan');
+        $this->_exportTradeExcel('penjualan', $data);
+    }
+
+    public function eksporPembelian() {
+        $data = $this->_prepareTradeReport('pembelian');
+        $this->_exportTradeExcel('pembelian', $data);
+    }
+
+    public function eksporPdfPenjualan() {
+        $data = $this->_prepareTradeReport('penjualan');
+        $this->_generatePdf('laporan/penjualan_pdf', $data, 'LaporanPenjualan', 'landscape');
+    }
+
+    public function eksporPdfPembelian() {
+        $data = $this->_prepareTradeReport('pembelian');
+        $this->_generatePdf('laporan/pembelian_pdf', $data, 'LaporanPembelian', 'landscape');
+    }
+
+    public function cetakPenjualan() {
+        $data = $this->_prepareTradeReport('penjualan');
+        $this->view('laporan/cetak_penjualan', $data);
+    }
+
+    public function cetakPembelian() {
+        $data = $this->_prepareTradeReport('pembelian');
+        $this->view('laporan/cetak_pembelian', $data);
+    }
+
     public function audit() {
         if (!Auth::canAccessAuditTrail()) {
             Flash::setFlash('Akses Ditolak', 'Hanya Admin atau Superadmin yang dapat melihat Audit Trail.', 'danger');
@@ -841,6 +887,159 @@ class Laporan extends Controller {
     }
 
     // --- HELPERS ---
+
+    private function _prepareTradeReport($type) {
+        $isPenjualan = ($type === 'penjualan');
+        $tenant_id = $this->tenantId();
+
+        $tanggal_mulai = $_POST['tanggal_mulai'] ?? $_POST['tanggal_mulai_export'] ?? $_GET['tanggal_mulai'] ?? date('Y-m-01');
+        $tanggal_selesai = $_POST['tanggal_selesai'] ?? $_POST['tanggal_selesai_export'] ?? $_GET['tanggal_selesai'] ?? date('Y-m-t');
+        $partner_id = $_POST['partner_id'] ?? $_POST['partner_id_export'] ?? $_GET['partner_id'] ?? null;
+        $partner_id = ($partner_id !== '' && $partner_id !== null) ? (int)$partner_id : null;
+        $metode_pembayaran = $_POST['metode_pembayaran'] ?? $_POST['metode_pembayaran_export'] ?? $_GET['metode_pembayaran'] ?? null;
+        $metode_pembayaran = in_array($metode_pembayaran, ['Tunai', 'Kredit'], true) ? $metode_pembayaran : null;
+        $status_pembayaran = $_POST['status_pembayaran'] ?? $_POST['status_pembayaran_export'] ?? $_GET['status_pembayaran'] ?? null;
+        $status_pembayaran = in_array($status_pembayaran, ['Lunas', 'Belum Lunas'], true) ? $status_pembayaran : null;
+
+        $data = $this->_prepareLaporanData(null, [
+            'tanggal_mulai' => $tanggal_mulai,
+            'tanggal_selesai' => $tanggal_selesai
+        ]);
+
+        if ($isPenjualan) {
+            $rows = $this->model('Penjualan')->getLaporanPenjualan(
+                $tanggal_mulai,
+                $tanggal_selesai,
+                $partner_id,
+                $metode_pembayaran,
+                $status_pembayaran,
+                $tenant_id
+            );
+            $data['partners'] = $this->model('Pelanggan')->getAllPelanggan($tenant_id);
+        } else {
+            $rows = $this->model('Pembelian')->getLaporanPembelian(
+                $tanggal_mulai,
+                $tanggal_selesai,
+                $partner_id,
+                $metode_pembayaran,
+                $status_pembayaran,
+                $tenant_id
+            );
+            $data['partners'] = $this->model('Pemasok')->getAllPemasok($tenant_id);
+        }
+
+        $rows = is_array($rows) ? $rows : [];
+        $summary = [
+            'count' => count($rows),
+            'total_qty' => 0.0,
+            'subtotal' => 0.0,
+            'diskon' => 0.0,
+            'pajak' => 0.0,
+            'total' => 0.0,
+            'terbayar' => 0.0,
+            'sisa_tagihan' => 0.0,
+            'lunas_count' => 0,
+            'belum_lunas_count' => 0,
+        ];
+
+        foreach ($rows as &$row) {
+            $total = (float)($row['total'] ?? 0);
+            $pajak = (float)($row['pajak'] ?? 0);
+            $diskon = (float)($row['diskon'] ?? 0);
+            $sisa = (float)($row['sisa_tagihan'] ?? 0);
+            $subtotal = $total - $pajak + $diskon;
+            $terbayar = max(0.0, $total - $sisa);
+
+            $row['subtotal_calc'] = $subtotal;
+            $row['terbayar_calc'] = $terbayar;
+
+            $summary['total_qty'] += (float)($row['total_qty'] ?? 0);
+            $summary['subtotal'] += $subtotal;
+            $summary['diskon'] += $diskon;
+            $summary['pajak'] += $pajak;
+            $summary['total'] += $total;
+            $summary['terbayar'] += $terbayar;
+            $summary['sisa_tagihan'] += $sisa;
+            if (($row['status_pembayaran'] ?? '') === 'Lunas') {
+                $summary['lunas_count']++;
+            } else {
+                $summary['belum_lunas_count']++;
+            }
+        }
+        unset($row);
+
+        $data['laporan'] = $rows;
+        $data['summary'] = $summary;
+        $data['tanggal_mulai'] = $tanggal_mulai;
+        $data['tanggal_selesai'] = $tanggal_selesai;
+        $data['partner_id'] = $partner_id;
+        $data['metode_pembayaran'] = $metode_pembayaran;
+        $data['status_pembayaran'] = $status_pembayaran;
+        $data['trade_type'] = $type;
+
+        return $data;
+    }
+
+    private function _exportTradeExcel($type, array $data) {
+        $isPenjualan = ($type === 'penjualan');
+        $title = $isPenjualan ? 'LAPORAN PENJUALAN' : 'LAPORAN PEMBELIAN';
+        $partnerLabel = $isPenjualan ? 'Pelanggan' : 'Pemasok';
+        $partnerKey = $isPenjualan ? 'nama_pelanggan' : 'nama_pemasok';
+        $invoiceKey = $isPenjualan ? 'no_faktur' : 'no_faktur_pembelian';
+        $paidLabel = $isPenjualan ? 'Terbayar' : 'Dibayar';
+        $dueLabel = $isPenjualan ? 'Sisa Piutang' : 'Sisa Utang';
+
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setCellValue('A1', $data['perusahaan']['nama_perusahaan'] ?? 'SimpleAkunting')->getStyle('A1')->getFont()->setBold(true)->setSize(14);
+        $sheet->setCellValue('A2', $title)->getStyle('A2')->getFont()->setBold(true)->setSize(12);
+        $sheet->setCellValue('A3', 'Periode: ' . ($data['periode_1'] ?? '-'));
+
+        $row = 5;
+        $headers = ['No', 'Tanggal', 'No. Faktur', $partnerLabel, 'Rincian Item', 'Metode', 'Status', 'Subtotal', 'Diskon', 'Pajak', 'Total', $paidLabel, $dueLabel];
+        $sheet->fromArray($headers, NULL, 'A' . $row);
+        $sheet->getStyle("A{$row}:M{$row}")->getFont()->setBold(true);
+        $row++;
+
+        $no = 1;
+        foreach ($data['laporan'] as $item) {
+            $sheet->fromArray([
+                $no++,
+                date('d/m/Y', strtotime($item['tanggal_faktur'])),
+                $item[$invoiceKey] ?? '-',
+                $item[$partnerKey] ?? '-',
+                $item['item_summary'] ?? '-',
+                $item['metode_pembayaran'] ?? '-',
+                $item['status_pembayaran'] ?? '-',
+                (float)($item['subtotal_calc'] ?? 0),
+                (float)($item['diskon'] ?? 0),
+                (float)($item['pajak'] ?? 0),
+                (float)($item['total'] ?? 0),
+                (float)($item['terbayar_calc'] ?? 0),
+                (float)($item['sisa_tagihan'] ?? 0),
+            ], NULL, 'A' . $row);
+            $row++;
+        }
+
+        $summary = $data['summary'];
+        $sheet->setCellValue("A{$row}", 'TOTAL');
+        $sheet->mergeCells("A{$row}:G{$row}");
+        $sheet->setCellValue("H{$row}", $summary['subtotal']);
+        $sheet->setCellValue("I{$row}", $summary['diskon']);
+        $sheet->setCellValue("J{$row}", $summary['pajak']);
+        $sheet->setCellValue("K{$row}", $summary['total']);
+        $sheet->setCellValue("L{$row}", $summary['terbayar']);
+        $sheet->setCellValue("M{$row}", $summary['sisa_tagihan']);
+        $sheet->getStyle("A{$row}:M{$row}")->getFont()->setBold(true);
+        $sheet->getStyle("H6:M{$row}")->getNumberFormat()->setFormatCode('#,##0.00');
+
+        foreach (range('A', 'M') as $col) {
+            $sheet->getColumnDimension($col)->setAutoSize(true);
+        }
+
+        $filename = $isPenjualan ? 'Laporan_Penjualan' : 'Laporan_Pembelian';
+        $this->_outputExcel($spreadsheet, $filename);
+    }
 
     private function _prepareLaporanData($modelFunction, $params, $modelName = 'Jurnal') {
         $tenant_id = $this->tenantId();

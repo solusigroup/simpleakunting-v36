@@ -337,7 +337,8 @@
                             <i class="bi bi-chevron-down ms-auto"></i>
                         </a>
                         <div class="collapse <?php echo ($current_controller == 'laporan' || $current_controller == 'audit') ? 'show' : ''; ?>" id="laporanCollapse">
-                            <a class="nav-link ms-4 py-1 <?php echo ($current_controller == 'laporan' && (empty($url_parts[1]) || $url_parts[1] == 'index')) ? 'fw-bold text-white' : ''; ?>" 
+                            <?php $laporanSub = strtolower($url_parts[1] ?? ''); ?>
+                            <a class="nav-link ms-4 py-1 <?php echo ($current_controller == 'laporan' && !in_array($laporanSub, ['pajak', 'keuanganfiskal', 'audit'], true)) ? 'fw-bold text-white' : ''; ?>" 
                                 href="<?php echo BASEURL; ?>/laporan">
                                 <i class="bi bi-grid-fill"></i> Pusat Laporan
                             </a>

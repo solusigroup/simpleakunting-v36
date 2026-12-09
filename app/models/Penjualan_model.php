@@ -257,4 +257,59 @@ class Penjualan_model {
             return false;
         }
     }
+
+    /**
+     * Mengambil data Laporan Penjualan berdasarkan rentang tanggal dan filter opsional.
+     */
+    public function getLaporanPenjualan($tanggal_mulai, $tanggal_selesai, $id_pelanggan = null, $metode_pembayaran = null, $status_pembayaran = null, $tenant_id = null) {
+        $sql = "SELECT p.id_penjualan, p.no_faktur, p.tanggal_faktur, p.total, p.pajak, p.diskon,
+                       p.metode_pembayaran, p.sisa_tagihan, p.status_pembayaran, p.keterangan,
+                       COALESCE(pl.nama_pelanggan, 'Pelanggan Umum') AS nama_pelanggan,
+                       det.item_summary,
+                       COALESCE(det.total_qty, 0) AS total_qty
+                FROM penjualan p
+                LEFT JOIN pelanggan pl ON p.id_pelanggan = pl.id_pelanggan AND pl.tenant_id = p.tenant_id
+                LEFT JOIN (
+                    SELECT pd.id_penjualan,
+                           GROUP_CONCAT(
+                               CONCAT(COALESCE(ms.nama_barang, 'Item'), ' (', TRIM(TRAILING '.' FROM TRIM(TRAILING '0' FROM CAST(pd.kuantitas AS DECIMAL(15,2)))), ')')
+                               ORDER BY ms.nama_barang ASC SEPARATOR ', '
+                           ) AS item_summary,
+                           SUM(pd.kuantitas) AS total_qty
+                    FROM penjualan_detail pd
+                    LEFT JOIN master_persediaan ms ON pd.id_barang = ms.id_barang AND ms.tenant_id = :tenant_id_det
+                    GROUP BY pd.id_penjualan
+                ) det ON p.id_penjualan = det.id_penjualan
+                WHERE p.tenant_id = :tenant_id
+                  AND p.tanggal_faktur BETWEEN :tanggal_mulai AND :tanggal_selesai";
+
+        if (!empty($id_pelanggan)) {
+            $sql .= " AND p.id_pelanggan = :id_pelanggan";
+        }
+        if (!empty($metode_pembayaran)) {
+            $sql .= " AND p.metode_pembayaran = :metode_pembayaran";
+        }
+        if (!empty($status_pembayaran)) {
+            $sql .= " AND p.status_pembayaran = :status_pembayaran";
+        }
+
+        $sql .= " ORDER BY p.tanggal_faktur DESC, p.id_penjualan DESC";
+
+        $this->db->query($sql);
+        $this->db->bind('tenant_id_det', $tenant_id);
+        $this->db->bind('tenant_id', $tenant_id);
+        $this->db->bind('tanggal_mulai', $tanggal_mulai);
+        $this->db->bind('tanggal_selesai', $tanggal_selesai);
+        if (!empty($id_pelanggan)) {
+            $this->db->bind('id_pelanggan', (int)$id_pelanggan);
+        }
+        if (!empty($metode_pembayaran)) {
+            $this->db->bind('metode_pembayaran', $metode_pembayaran);
+        }
+        if (!empty($status_pembayaran)) {
+            $this->db->bind('status_pembayaran', $status_pembayaran);
+        }
+
+        return $this->db->resultSet();
+    }
 }
