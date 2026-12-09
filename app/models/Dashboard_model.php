@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/Akun_model.php';
+
 class Dashboard_model {
     private $db;
 
@@ -11,7 +13,7 @@ class Dashboard_model {
     }
 
     /**
-     * Mengambil ringkasan data utama (Total Piutang, Utang, dan Nilai Persediaan).
+     * Mengambil ringkasan data utama (Saldo Kas & Bank, Total Piutang, Utang, dan Nilai Persediaan).
      * @param int|null $tenant_id Jika null, ambil semua data (agregat).
      * @return array Ringkasan data.
      */
@@ -26,7 +28,17 @@ class Dashboard_model {
         if ($tenant_id) {
             $this->db->bind('tenant_id', $tenant_id);
         }
-        return $this->db->single();
+        $summary = $this->db->single();
+        if (!is_array($summary)) {
+            $summary = [];
+        }
+
+        $akunModel = new Akun_model($this->db);
+        $kasBank = $akunModel->getKasBankHeaderSummary($tenant_id);
+        $summary['saldo_kas_bank'] = $kasBank['saldo'] ?? 0.0;
+        $summary['kas_bank_kode'] = $kasBank['kode_akun'] ?? null;
+
+        return $summary;
     }
 
     /**

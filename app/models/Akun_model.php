@@ -352,4 +352,219 @@ class Akun_model {
         }
         return $saldo;
     }
+
+    /**
+     * Akumulasi saldo akun detail ke akun parent/header sesuai hierarki kode COA.
+     *
+     * @param array $akunList Daftar akun dari tabel akun
+     * @param string $valueField Nama field nilai yang diakumulasi (mis. 'saldo_awal' atau 'saldo_terkini')
+     * @return array
+     */
+    public function calculateHeaderBalances(array $akunList, string $valueField = 'saldo_awal'): array
+    {
+        $balances = [];
+        foreach ($akunList as $akun) {
+            $balances[$akun['kode_akun']] = (float)($akun[$valueField] ?? 0);
+        }
+        krsort($balances);
+        foreach ($balances as $kode => $saldo) {
+            if (strpos($kode, '-') !== false) {
+                $parts = explode('-', $kode);
+                if (count($parts) > 1) {
+                    $subcode = $parts[1];
+                    for ($i = strlen($subcode) - 1; $i >= 0; $i--) {
+                        if ($subcode[$i] != '0') {
+                            $parentSubcode = substr($subcode, 0, $i) . str_repeat('0', strlen($subcode) - $i);
+                            $parentKode = $parts[0] . '-' . $parentSubcode;
+                            if (isset($balances[$parentKode]) && $parentKode != $kode) {
+                                $balances[$parentKode] += $saldo;
+                            }
+                            $subcode = $parentSubcode;
+                        }
+                    }
+                }
+            } elseif (strpos($kode, '.') !== false) {
+                $parts = explode('.', $kode);
+                if (count($parts) === 4) {
+                    if ($parts[3] !== '00') {
+                        $p3 = "{$parts[0]}.{$parts[1]}.{$parts[2]}.00";
+                        if (isset($balances[$p3]) && $p3 !== $kode) {
+                            $balances[$p3] += $saldo;
+                        }
+                    }
+                    if ($parts[2] !== '00') {
+                        $p2 = "{$parts[0]}.{$parts[1]}.00.00";
+                        if (isset($balances[$p2]) && $p2 !== $kode) {
+                            $balances[$p2] += $saldo;
+                        }
+                    }
+                    if ($parts[1] !== '0') {
+                        $p1 = "{$parts[0]}.0.01.00";
+                        if (!isset($balances[$p1])) {
+                            $p1 = "{$parts[0]}.0.00.00";
+                        }
+                        if (isset($balances[$p1]) && $p1 !== $kode) {
+                            $balances[$p1] += $saldo;
+                        }
+                    }
+                }
+            }
+        }
+
+        $finalList = [];
+        foreach ($akunList as $akun) {
+            $processedAkun = $akun;
+            if (isset($balances[$akun['kode_akun']])) {
+                $processedAkun[$valueField] = $balances[$akun['kode_akun']];
+            }
+            $finalList[] = $processedAkun;
+        }
+        return $finalList;
+    }
+
+    /**
+     * Mengambil ringkasan saldo terkini header COA "Kas & Bank" (atau agregat akun Kas & Bank jika template COA tidak memiliki header bernama "Kas & Bank").
+     *
+     * @param int|null $tenant_id
+     * @return array{saldo: float, kode_akun: string|null, nama_akun: string}
+     */
+    public function getKasBankHeaderSummary($tenant_id = null): array
+    {
+        if ($tenant_id !== null) {
+            $this->db->query("
+                SELECT a.tenant_id, a.kode_akun, a.nama_akun, a.tipe_akun, a.posisi_saldo_normal, a.saldo_awal,
+                       COALESCE(trx.total_debit, 0) AS total_debit,
+                       COALESCE(trx.total_kredit, 0) AS total_kredit
+                FROM {$this->table} a
+                LEFT JOIN (
+                    SELECT jd.kode_akun,
+                           SUM(jd.debit) AS total_debit,
+                           SUM(jd.kredit) AS total_kredit
+                    FROM jurnal_detail jd
+                    JOIN jurnal_umum ju ON jd.id_jurnal = ju.id_jurnal
+                    WHERE ju.tenant_id = :tid_trx
+                    GROUP BY jd.kode_akun
+                ) trx ON a.kode_akun = trx.kode_akun
+                WHERE a.tenant_id = :tid_akun
+                ORDER BY a.kode_akun ASC
+            ");
+            $this->db->bind('tid_trx', $tenant_id);
+            $this->db->bind('tid_akun', $tenant_id);
+            $rows = $this->db->resultSet();
+            return $this->_resolveTenantKasBankHeader(is_array($rows) ? $rows : []);
+        }
+
+        $this->db->query("
+            SELECT a.tenant_id, a.kode_akun, a.nama_akun, a.tipe_akun, a.posisi_saldo_normal, a.saldo_awal,
+                   COALESCE(trx.total_debit, 0) AS total_debit,
+                   COALESCE(trx.total_kredit, 0) AS total_kredit
+            FROM {$this->table} a
+            LEFT JOIN (
+                SELECT ju.tenant_id, jd.kode_akun,
+                       SUM(jd.debit) AS total_debit,
+                       SUM(jd.kredit) AS total_kredit
+                FROM jurnal_detail jd
+                JOIN jurnal_umum ju ON jd.id_jurnal = ju.id_jurnal
+                GROUP BY ju.tenant_id, jd.kode_akun
+            ) trx ON a.tenant_id = trx.tenant_id AND a.kode_akun = trx.kode_akun
+            ORDER BY a.tenant_id ASC, a.kode_akun ASC
+        ");
+        $rows = $this->db->resultSet();
+        $byTenant = [];
+        foreach (is_array($rows) ? $rows : [] as $row) {
+            $tid = (string)($row['tenant_id'] ?? '0');
+            $byTenant[$tid][] = $row;
+        }
+
+        $totalSaldo = 0.0;
+        foreach ($byTenant as $tenantRows) {
+            $summary = $this->_resolveTenantKasBankHeader($tenantRows);
+            $totalSaldo += $summary['saldo'];
+        }
+
+        return [
+            'saldo' => $totalSaldo,
+            'kode_akun' => null,
+            'nama_akun' => 'Kas & Bank',
+        ];
+    }
+
+    private function _resolveTenantKasBankHeader(array $akunRows): array
+    {
+        if (empty($akunRows)) {
+            return ['saldo' => 0.0, 'kode_akun' => null, 'nama_akun' => 'Kas & Bank'];
+        }
+
+        foreach ($akunRows as &$row) {
+            $saldo = (float)($row['saldo_awal'] ?? 0);
+            $debit = (float)($row['total_debit'] ?? 0);
+            $kredit = (float)($row['total_kredit'] ?? 0);
+            $posisi = $row['posisi_saldo_normal'] ?? 'Debit';
+            $saldo += ($posisi === 'Debit') ? ($debit - $kredit) : ($kredit - $debit);
+            $row['saldo_terkini'] = $saldo;
+        }
+        unset($row);
+
+        $rolledUp = $this->calculateHeaderBalances($akunRows, 'saldo_terkini');
+
+        $headerMatch = null;
+        $detailMatch = null;
+        foreach ($rolledUp as $akun) {
+            $namaLower = strtolower(trim((string)($akun['nama_akun'] ?? '')));
+            if ($namaLower === 'kas & bank' || $namaLower === 'kas dan bank') {
+                if (($akun['tipe_akun'] ?? '') === 'Header') {
+                    $headerMatch = $akun;
+                    break;
+                }
+                if ($detailMatch === null) {
+                    $detailMatch = $akun;
+                }
+            }
+        }
+
+        $matched = $headerMatch ?? $detailMatch;
+        if ($matched !== null) {
+            return [
+                'saldo' => (float)$matched['saldo_terkini'],
+                'kode_akun' => $matched['kode_akun'],
+                'nama_akun' => $matched['nama_akun'],
+            ];
+        }
+
+        $totalKasBank = 0.0;
+        foreach ($akunRows as $akun) {
+            if (($akun['tipe_akun'] ?? '') === 'Header') {
+                continue;
+            }
+            $kode = (string)($akun['kode_akun'] ?? '');
+            $nama = (string)($akun['nama_akun'] ?? '');
+            $tipe = (string)($akun['tipe_akun'] ?? '');
+
+            $isAssetPrefix = (strpos($kode, '1-') === 0 || strpos($kode, '1.') === 0);
+            if (!$isAssetPrefix) {
+                continue;
+            }
+            if (stripos($nama, 'Beban') !== false || stripos($nama, 'Utang') !== false || stripos($nama, 'Hutang') !== false) {
+                continue;
+            }
+
+            $isKasBank = in_array($tipe, ['Kas & Bank', 'Kas', 'Bank'], true)
+                || strpos($kode, '1-11') === 0
+                || strpos($kode, '1.1.01') === 0
+                || strpos($kode, '1.1.02') === 0
+                || strpos($kode, '1-1000') === 0
+                || stripos($nama, 'Kas') !== false
+                || stripos($nama, 'Bank') !== false;
+
+            if ($isKasBank) {
+                $totalKasBank += (float)$akun['saldo_terkini'];
+            }
+        }
+
+        return [
+            'saldo' => $totalKasBank,
+            'kode_akun' => null,
+            'nama_akun' => 'Kas & Bank',
+        ];
+    }
 }

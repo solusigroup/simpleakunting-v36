@@ -222,66 +222,7 @@ class Akun extends Controller {
 
     private function _calculateHeaderBalances($akunList)
     {
-        $balances = [];
-        foreach ($akunList as $akun) {
-            $balances[$akun['kode_akun']] = (float) $akun['saldo_awal'];
-        }
-        krsort($balances);
-        foreach ($balances as $kode => $saldo) {
-            if (strpos($kode, '-') !== false) {
-                // Format strip: 1-0000, 1-1100
-                $parts = explode('-', $kode);
-                if (count($parts) > 1) {
-                    $subcode = $parts[1];
-                    for ($i = strlen($subcode) - 1; $i >= 0; $i--) {
-                        if ($subcode[$i] != '0') {
-                            $parentSubcode = substr($subcode, 0, $i) . str_repeat('0', strlen($subcode) - $i);
-                            $parentKode = $parts[0] . '-' . $parentSubcode;
-                            if (isset($balances[$parentKode]) && $parentKode != $kode) {
-                                $balances[$parentKode] += $saldo;
-                            }
-                            $subcode = $parentSubcode;
-                        }
-                    }
-                }
-            } elseif (strpos($kode, '.') !== false) {
-                // Format titik: Kepmendesa 136 (X.Y.ZZ.WW)
-                $parts = explode('.', $kode);
-                if (count($parts) === 4) {
-                    // Level 4 (detail): X.Y.ZZ.WW -> akumulasi ke Level 3: X.Y.ZZ.00
-                    if ($parts[3] !== '00') {
-                        $p3 = "{$parts[0]}.{$parts[1]}.{$parts[2]}.00";
-                        if (isset($balances[$p3]) && $p3 !== $kode) {
-                            $balances[$p3] += $saldo;
-                        }
-                    }
-                    // Level 3: X.Y.ZZ.00 -> akumulasi ke Level 2: X.Y.00.00
-                    if ($parts[2] !== '00') {
-                        $p2 = "{$parts[0]}.{$parts[1]}.00.00";
-                        if (isset($balances[$p2]) && $p2 !== $kode) {
-                            $balances[$p2] += $saldo;
-                        }
-                    }
-                    // Level 2: X.Y.00.00 -> akumulasi ke Level 1: X.0.01.00 atau X.0.00.00
-                    if ($parts[1] !== '0') {
-                        $p1 = "{$parts[0]}.0.01.00";
-                        if (!isset($balances[$p1])) $p1 = "{$parts[0]}.0.00.00";
-                        if (isset($balances[$p1]) && $p1 !== $kode) {
-                            $balances[$p1] += $saldo;
-                        }
-                    }
-                }
-            }
-        }
-        $finalList = [];
-        foreach ($akunList as $akun) {
-            $processedAkun = $akun;
-            if (isset($balances[$akun['kode_akun']])) {
-                $processedAkun['saldo_awal'] = $balances[$akun['kode_akun']];
-            }
-            $finalList[] = $processedAkun;
-        }
-        return $finalList;
+        return $this->model('Akun')->calculateHeaderBalances(is_array($akunList) ? $akunList : [], 'saldo_awal');
     }
 
     private function _buildSaldoStatusFlashSuffix(array $summary)

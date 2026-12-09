@@ -1,10 +1,27 @@
-<div class="row g-4 mb-5">
+<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-5 g-3 mb-5">
     <!-- Stat Cards -->
-    <div class="col-md-3">
+    <div class="col">
+        <div class="card border-0 shadow-sm text-white h-100 overflow-hidden position-relative" style="background: linear-gradient(135deg, #4338ca 0%, #6366f1 100%);">
+            <div class="card-body p-4 position-relative" style="z-index: 1;">
+                <h6 class="text-white-50 small fw-bold text-uppercase mb-2">Kas &amp; Bank</h6>
+                <h2 class="fw-bold mb-0 dashboard-hero-value">Rp <?php echo number_format($data['summary']['saldo_kas_bank'] ?? 0, 0, ',', '.'); ?></h2>
+                <div class="mt-3 small">
+                    <i class="bi bi-bank"></i>
+                    <?php if (!empty($data['summary']['kas_bank_kode'])): ?>
+                        Saldo COA <?php echo htmlspecialchars($data['summary']['kas_bank_kode']); ?> saat ini
+                    <?php else: ?>
+                        Saldo COA Kas &amp; Bank saat ini
+                    <?php endif; ?>
+                </div>
+            </div>
+            <i class="bi bi-bank position-absolute bottom-0 end-0 opacity-25" style="font-size: 6rem; margin: 0 -1rem -1rem 0;"></i>
+        </div>
+    </div>
+    <div class="col">
         <div class="card border-0 shadow-sm bg-primary text-white h-100 overflow-hidden position-relative">
             <div class="card-body p-4 position-relative" style="z-index: 1;">
                 <h6 class="text-white-50 small fw-bold text-uppercase mb-2">Total Piutang</h6>
-                <h2 class="fw-bold mb-0">Rp <?php echo number_format($data['summary']['total_piutang'] ?? 0, 0, ',', '.'); ?></h2>
+                <h2 class="fw-bold mb-0 dashboard-hero-value">Rp <?php echo number_format($data['summary']['total_piutang'] ?? 0, 0, ',', '.'); ?></h2>
                 <div class="mt-3 small">
                     <i class="bi bi-arrow-up-short"></i> Saldo pelanggan saat ini
                 </div>
@@ -12,11 +29,11 @@
             <i class="bi bi-person-check position-absolute bottom-0 end-0 opacity-25" style="font-size: 6rem; margin: 0 -1rem -1rem 0;"></i>
         </div>
     </div>
-    <div class="col-md-3">
+    <div class="col">
         <div class="card border-0 shadow-sm bg-danger text-white h-100 overflow-hidden position-relative">
             <div class="card-body p-4 position-relative" style="z-index: 1;">
                 <h6 class="text-white-50 small fw-bold text-uppercase mb-2">Total Utang</h6>
-                <h2 class="fw-bold mb-0">Rp <?php echo number_format($data['summary']['total_utang'] ?? 0, 0, ',', '.'); ?></h2>
+                <h2 class="fw-bold mb-0 dashboard-hero-value">Rp <?php echo number_format($data['summary']['total_utang'] ?? 0, 0, ',', '.'); ?></h2>
                 <div class="mt-3 small">
                     <i class="bi bi-truck"></i> Kewajiban ke pemasok
                 </div>
@@ -24,11 +41,11 @@
             <i class="bi bi-truck position-absolute bottom-0 end-0 opacity-25" style="font-size: 6rem; margin: 0 -1rem -1rem 0;"></i>
         </div>
     </div>
-    <div class="col-md-3">
+    <div class="col">
         <div class="card border-0 shadow-sm bg-success text-white h-100 overflow-hidden position-relative">
             <div class="card-body p-4 position-relative" style="z-index: 1;">
                 <h6 class="text-white-50 small fw-bold text-uppercase mb-2">Nilai Persediaan</h6>
-                <h2 class="fw-bold mb-0">Rp <?php echo number_format($data['summary']['nilai_persediaan'] ?? 0, 0, ',', '.'); ?></h2>
+                <h2 class="fw-bold mb-0 dashboard-hero-value">Rp <?php echo number_format($data['summary']['nilai_persediaan'] ?? 0, 0, ',', '.'); ?></h2>
                 <div class="mt-3 small">
                     <i class="bi bi-box-seam"></i> Aset lancar di gudang
                 </div>
@@ -36,11 +53,11 @@
             <i class="bi bi-box-seam position-absolute bottom-0 end-0 opacity-25" style="font-size: 6rem; margin: 0 -1rem -1rem 0;"></i>
         </div>
     </div>
-    <div class="col-md-3">
+    <div class="col">
         <div class="card border-0 shadow-sm bg-info text-white h-100 overflow-hidden position-relative">
             <div class="card-body p-4 position-relative" style="z-index: 1;">
                 <h6 class="text-white-50 small fw-bold text-uppercase mb-2">Produksi Aktif</h6>
-                <h2 class="fw-bold mb-0"><?php echo $data['summary']['total_produksi_aktif'] ?? 0; ?> <small class="fs-6">Order</small></h2>
+                <h2 class="fw-bold mb-0 dashboard-hero-value"><?php echo $data['summary']['total_produksi_aktif'] ?? 0; ?> <small class="fs-6">Order</small></h2>
                 <div class="mt-3 small">
                     <i class="bi bi-gear-wide-connected"></i> Dalam proses manufaktur
                 </div>
@@ -180,6 +197,7 @@ document.addEventListener('DOMContentLoaded', function() {
 </script>
 
 <style>
+    .dashboard-hero-value { font-size: clamp(1.15rem, 1.35vw, 1.55rem); word-break: break-word; }
     .bg-light-soft { background-color: #f8f9fa; }
     .bg-primary-soft { background-color: rgba(79, 70, 229, 0.1); }
     .bg-success-soft { background-color: rgba(16, 185, 129, 0.1); }
