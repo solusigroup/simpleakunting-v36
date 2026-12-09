@@ -103,13 +103,15 @@
         </div>
 
         <div class="row mt-5" style="page-break-inside: avoid;">
+            <div class="col-12 text-start mb-2 fw-semibold">
+                <?php echo htmlspecialchars($data['kota_laporan'] ?? 'Mojokerto'); ?>, <?php echo tanggal_indo(date('Y-m-d')); ?>
+            </div>
             <div class="col-6 text-center">
                 <p><?php echo htmlspecialchars($data['penandatangan_1']['jabatan'] ?? ''); ?></p>
                 <br><br><br><br>
                 <p class="fw-bold mb-0"><u><?php echo htmlspecialchars($data['penandatangan_1']['nama_user'] ?? ''); ?></u></p>
             </div>
             <div class="col-6 text-center">
-                <p><?php echo htmlspecialchars($data['kota_laporan'] ?? 'Kota Anda'); ?>, <?php echo date('d F Y'); ?></p>
                 <p><?php echo htmlspecialchars($data['penandatangan_2']['jabatan'] ?? ''); ?></p>
                 <br><br><br><br>
                 <p class="fw-bold mb-0"><u><?php echo htmlspecialchars($data['penandatangan_2']['nama_user'] ?? ''); ?></u></p>

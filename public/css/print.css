@@ -493,11 +493,11 @@ body.print-preview-mode {
 }
 
 .ttd-city-date {
-    text-align: right;
+    text-align: left;
     font-size: 8.5pt;
+    font-weight: 600;
     color: #334155;
-    margin-bottom: 8px;
-    padding-right: 12px;
+    margin-bottom: 10px;
 }
 
 .ttd-grid {
@@ -541,8 +541,55 @@ body.print-preview-mode {
     text-transform: uppercase;
 }
 
+/* Signature Block (Legacy Corporate Standard -> Kiri-Kanan Grid) */
+.signatures-section {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 24px;
+    text-align: center;
+    margin-top: 8px;
+    break-inside: avoid;
+    page-break-inside: avoid;
+}
+
+.sig-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.sig-title {
+    font-size: 8pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #475569;
+    letter-spacing: 0.03em;
+    margin: 0;
+}
+
+.sig-space {
+    height: 54px;
+}
+
+.sig-name {
+    font-size: 8.5pt;
+    font-weight: 800;
+    color: #0f172a;
+    text-decoration: underline;
+    margin: 0 0 2px 0;
+}
+
+.sig-post {
+    font-size: 7.5pt;
+    color: #64748b;
+    text-transform: uppercase;
+    margin: 0;
+}
+
 /* Paper Footer */
-.paper-footer {
+.paper-footer,
+.doc-footer {
     margin-top: 24px;
     padding-top: 10px;
     border-top: 1px solid #e2e8f0;
@@ -595,7 +642,7 @@ body.print-preview-mode {
         border-radius: 0 !important;
     }
 
-    .break-inside-avoid, tr, .ttd-container, .kpi-grid, .details-grid {
+    .break-inside-avoid, tr, .ttd-container, .signatures-section, .kpi-grid, .details-grid {
         break-inside: avoid !important;
         page-break-inside: avoid !important;
     }

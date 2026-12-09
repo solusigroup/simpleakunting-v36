@@ -146,6 +146,9 @@
         </div>
 
         <div class="row mt-5" style="page-break-inside: avoid;">
+            <div class="col-12 text-start mb-2 text-muted small fw-semibold">
+                <?php echo htmlspecialchars($data['kota_laporan'] ?? 'Mojokerto'); ?>, <?php echo tanggal_indo(date('Y-m-d')); ?>
+            </div>
             <div class="col-6 text-center">
                 <p class="text-muted small mb-4">Disetujui Oleh,</p>
                 <br><br><br>
@@ -153,7 +156,6 @@
                 <p class="small text-muted"><?php echo htmlspecialchars($data['penandatangan_1']['jabatan'] ?? ''); ?></p>
             </div>
             <div class="col-6 text-center">
-                <p class="text-muted small mb-1"><?php echo htmlspecialchars($data['kota_laporan'] ?? 'Mojokerto'); ?>, <?php echo date('d/m/Y'); ?></p>
                 <p class="text-muted small mb-4">Dibuat Oleh,</p>
                 <br><br><br>
                 <p class="fw-bold mb-0"><u><?php echo htmlspecialchars($data['penandatangan_2']['nama_user'] ?? ''); ?></u></p>

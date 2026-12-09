@@ -162,8 +162,9 @@ $kota = $companyPrint['kota'] !== '' ? $companyPrint['kota'] : 'Mojokerto';
         </div>
     </div>
     <!-- Tanda Tangan Formal Saat Cetak -->
-    <div class="d-none d-print-block mt-5 pt-4">
-        <div style="display: flex; justify-content: space-between; text-align: center; page-break-inside: avoid;">
+    <div class="d-none d-print-block mt-5 pt-4" style="page-break-inside: avoid;">
+        <p style="margin: 0 0 10px 0; font-size: 9pt; font-weight: 600; color: #334155; text-align: left;"><?php echo htmlspecialchars($kota); ?>, <?php echo tanggal_indo(date('Y-m-d')); ?></p>
+        <div style="display: flex; justify-content: space-between; text-align: center;">
             <div style="width: 250px;">
                 <p style="margin: 0; font-size: 9pt; color: #475569;">Mengetahui,</p>
                 <p style="margin: 2px 0 0 0; font-weight: 700; font-size: 9.5pt; color: #0f172a;">Pimpinan / Direktur</p>
@@ -172,7 +173,7 @@ $kota = $companyPrint['kota'] !== '' ? $companyPrint['kota'] : 'Mojokerto';
                 <p style="margin: 2px 0 0 0; font-size: 8pt; color: #64748b;">Penanggung Jawab Program</p>
             </div>
             <div style="width: 250px;">
-                <p style="margin: 0; font-size: 9pt; color: #475569;"><?php echo htmlspecialchars($kota); ?>, <?php echo tanggal_indo(date('Y-m-d')); ?></p>
+                <p style="margin: 0; font-size: 9pt; color: #475569;">Dibuat Oleh,</p>
                 <p style="margin: 2px 0 0 0; font-weight: 700; font-size: 9.5pt; color: #0f172a;">Bendahara / Manajer Program</p>
                 <div style="height: 65px;"></div>
                 <p style="margin: 0; font-weight: 700; text-decoration: underline; font-size: 9.5pt; color: #0f172a;">( ............................................ )</p>

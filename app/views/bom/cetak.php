@@ -11,7 +11,7 @@ $kota = $companyPrint['kota'] !== '' ? $companyPrint['kota'] : 'Mojokerto';
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bill of Materials (BOM) - <?php echo htmlspecialchars($b['nama_bom']); ?> - <?php echo htmlspecialchars($companyPrint['nama']); ?></title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="<?php echo BASEURL; ?>/css/print.css?v=3.6">
+    <link rel="stylesheet" href="<?php echo BASEURL; ?>/css/print.css?v=3.7">
 </head>
 <body class="print-preview-mode">
 
@@ -140,7 +140,7 @@ $kota = $companyPrint['kota'] !== '' ? $companyPrint['kota'] : 'Mojokerto';
             <!-- 6. PENGESAHAN / TANDA TANGAN (3 KOLOM KORPORASI) -->
             <div class="ttd-container">
                 <div class="ttd-city-date">
-                    <?php echo htmlspecialchars($kota); ?>, <?php echo date('d F Y'); ?>
+                    <?php echo htmlspecialchars($kota); ?>, <?php echo tanggal_indo(date('Y-m-d')); ?>
                 </div>
                 <div class="ttd-grid">
                     <div class="ttd-box">

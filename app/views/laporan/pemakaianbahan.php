@@ -87,7 +87,10 @@
         </div>
 
         <!-- Penandatangan -->
-        <div class="row mt-5 pt-5">
+        <div class="row mt-5 pt-5" style="page-break-inside: avoid;">
+            <div class="col-12 text-start mb-2 fw-semibold">
+                <?php echo htmlspecialchars($data['kota_laporan'] ?? 'Mojokerto'); ?>, <?php echo tanggal_indo(date('Y-m-d')); ?>
+            </div>
             <div class="col-6 text-center">
                 <p class="mb-5">Mengetahui,</p>
                 <br><br>
@@ -95,7 +98,6 @@
                 <p class="text-muted small"><?php echo $data['penandatangan_1']['jabatan']; ?></p>
             </div>
             <div class="col-6 text-center">
-                <p class="mb-0"><?php echo $data['kota_laporan']; ?>, <?php echo date('d F Y'); ?></p>
                 <p class="mb-5">Dibuat Oleh,</p>
                 <br><br>
                 <p class="mb-0 fw-bold"><u><?php echo $data['penandatangan_2']['nama_user']; ?></u></p>

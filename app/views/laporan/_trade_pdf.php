@@ -92,20 +92,6 @@ $companyPrint = get_perusahaan_print_info($data['perusahaan'] ?? null, $data['ko
         </tfoot>
     </table>
 
-    <table class="footer-table">
-        <tr>
-            <td>
-                <p><?php echo htmlspecialchars($data['penandatangan_1']['jabatan'] ?? ''); ?></p>
-                <br><br><br>
-                <p class="fw-bold"><u><?php echo htmlspecialchars($data['penandatangan_1']['nama_user'] ?? ''); ?></u></p>
-            </td>
-            <td>
-                <p><?php echo htmlspecialchars($data['kota_laporan'] ?? ''); ?>, <?php echo date('d F Y'); ?></p>
-                <p><?php echo htmlspecialchars($data['penandatangan_2']['jabatan'] ?? ''); ?></p>
-                <br><br><br>
-                <p class="fw-bold"><u><?php echo htmlspecialchars($data['penandatangan_2']['nama_user'] ?? ''); ?></u></p>
-            </td>
-        </tr>
-    </table>
+    <?php require APPROOT . '/app/views/templates/_pdf_ttd.php'; ?>
 </body>
 </html>

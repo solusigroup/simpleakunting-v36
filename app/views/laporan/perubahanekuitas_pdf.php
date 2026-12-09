@@ -78,20 +78,6 @@
         </tfoot>
     </table>
 
-    <table class="footer-table">
-        <tr>
-            <td>
-                <p><?php echo htmlspecialchars($data['penandatangan_1']['jabatan'] ?? 'Pimpinan'); ?></p>
-                <br><br><br>
-                <p class="fw-bold"><u><?php echo htmlspecialchars($data['penandatangan_1']['nama_user'] ?? 'Pimpinan'); ?></u></p>
-            </td>
-            <td>
-                <p><?php echo htmlspecialchars($data['kota_laporan'] ?? 'Mojokerto'); ?>, <?php echo date('d F Y'); ?></p>
-                <p><?php echo htmlspecialchars($data['penandatangan_2']['jabatan'] ?? 'Bendahara'); ?></p>
-                <br><br><br>
-                <p class="fw-bold"><u><?php echo htmlspecialchars($data['penandatangan_2']['nama_user'] ?? 'Bendahara'); ?></u></p>
-            </td>
-        </tr>
-    </table>
+    <?php require APPROOT . '/app/views/templates/_pdf_ttd.php'; ?>
 </body>
 </html>

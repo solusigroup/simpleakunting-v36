@@ -11,7 +11,7 @@ $kota = $companyPrint['kota'] !== '' ? $companyPrint['kota'] : 'Mojokerto';
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Permintaan Penawaran (RFQ) - <?php echo htmlspecialchars($p['no_rfq']); ?> - <?php echo htmlspecialchars($companyPrint['nama']); ?></title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="<?php echo BASEURL; ?>/css/print.css?v=3.6">
+    <link rel="stylesheet" href="<?php echo BASEURL; ?>/css/print.css?v=3.7">
 </head>
 <body class="print-preview-mode">
 

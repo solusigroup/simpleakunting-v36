@@ -99,17 +99,17 @@
         </div>
 
         <!-- Footer Tanda Tangan -->
-        <div class="row mt-5 pt-4 text-center">
-            <div class="col-4">
-                <p class="mb-5"><?php echo $data['kota_laporan']; ?>, <?php echo date('d F Y'); ?></p>
-                <p class="mb-0 fw-bold"><?php echo $data['penandatangan_1']['nama_user']; ?></p>
-                <p class="text-muted small"><?php echo $data['penandatangan_1']['jabatan']; ?></p>
+        <div class="row mt-5 pt-4 text-center" style="page-break-inside: avoid;">
+            <div class="col-12 text-start mb-2 fw-semibold">
+                <?php echo htmlspecialchars($data['kota_laporan'] ?? 'Mojokerto'); ?>, <?php echo tanggal_indo(date('Y-m-d')); ?>
             </div>
-            <div class="col-4"></div>
-            <div class="col-4">
-                <p class="mb-5">&nbsp;</p>
-                <p class="mb-0 fw-bold"><?php echo $data['penandatangan_2']['nama_user']; ?></p>
-                <p class="text-muted small"><?php echo $data['penandatangan_2']['jabatan']; ?></p>
+            <div class="col-6">
+                <p class="mb-5"><?php echo htmlspecialchars($data['penandatangan_1']['jabatan'] ?? ''); ?></p>
+                <p class="mb-0 fw-bold"><u><?php echo htmlspecialchars($data['penandatangan_1']['nama_user'] ?? ''); ?></u></p>
+            </div>
+            <div class="col-6">
+                <p class="mb-5"><?php echo htmlspecialchars($data['penandatangan_2']['jabatan'] ?? ''); ?></p>
+                <p class="mb-0 fw-bold"><u><?php echo htmlspecialchars($data['penandatangan_2']['nama_user'] ?? ''); ?></u></p>
             </div>
         </div>
     </div>

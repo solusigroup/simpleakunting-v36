@@ -31,7 +31,7 @@ if ($posisiNormal == 'Debit') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Laporan Buku Besar - <?php echo htmlspecialchars($namaAkun); ?> - <?php echo htmlspecialchars($companyPrint['nama']); ?></title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="<?php echo BASEURL; ?>/css/print.css?v=3.6">
+    <link rel="stylesheet" href="<?php echo BASEURL; ?>/css/print.css?v=3.7">
 </head>
 <body class="print-preview-mode">
 
@@ -181,7 +181,9 @@ if ($posisiNormal == 'Debit') {
             </table>
 
             <!-- PENGESAHAN / TANDA TANGAN FORMAL -->
-            <section class="signatures-section">
+            <div class="ttd-container">
+                <div class="ttd-city-date"><?php echo htmlspecialchars($kota); ?>, <?php echo tanggal_indo(date('Y-m-d')); ?></div>
+                <section class="signatures-section">
                 <div class="sig-col">
                     <p class="sig-title"><?php echo htmlspecialchars($data['penandatangan_1']['jabatan'] ?? 'Pimpinan / Direktur'); ?></p>
                     <div class="sig-space"></div>
@@ -189,13 +191,13 @@ if ($posisiNormal == 'Debit') {
                     <p class="sig-post">Penanggung Jawab Keuangan</p>
                 </div>
                 <div class="sig-col">
-                    <p class="sig-title"><?php echo htmlspecialchars($kota); ?>, <?php echo tanggal_indo(date('Y-m-d')); ?></p>
-                    <p class="sig-title" style="margin-top: 2px;"><?php echo htmlspecialchars($data['penandatangan_2']['jabatan'] ?? 'Bendahara / Akuntan'); ?></p>
+                    <p class="sig-title"><?php echo htmlspecialchars($data['penandatangan_2']['jabatan'] ?? 'Bendahara / Akuntan'); ?></p>
                     <div class="sig-space"></div>
                     <p class="sig-name"><?php echo htmlspecialchars($data['penandatangan_2']['nama_user'] ?? 'Bendahara'); ?></p>
                     <p class="sig-post">Penyusun Buku Besar</p>
                 </div>
             </section>
+            </div>
 
             <!-- FOOTER RESMI DOKUMEN -->
             <footer class="doc-footer">

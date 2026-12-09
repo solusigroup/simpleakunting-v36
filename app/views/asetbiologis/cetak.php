@@ -46,7 +46,7 @@ foreach ($ringkasan as $r) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Laporan Aset Biologis (PSAK 241) - <?php echo htmlspecialchars($companyPrint['nama']); ?></title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="<?php echo BASEURL; ?>/css/print.css?v=3.6">
+    <link rel="stylesheet" href="<?php echo BASEURL; ?>/css/print.css?v=3.7">
     <style>
         @page {
             size: A4 landscape;

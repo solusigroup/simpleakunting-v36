@@ -13,7 +13,7 @@ $ringkasan = $r['ringkasan_keuangan'] ?? [];
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Laporan Analisa Bisnis & Kesehatan Usaha - <?php echo htmlspecialchars($companyPrint['nama']); ?></title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="<?php echo BASEURL; ?>/css/print.css?v=3.6">
+    <link rel="stylesheet" href="<?php echo BASEURL; ?>/css/print.css?v=3.7">
     <style>
         .health-score-box {
             border: 2px solid #0f172a;
@@ -268,16 +268,21 @@ $ringkasan = $r['ringkasan_keuangan'] ?? [];
         </table>
 
         <!-- Tanda Tangan -->
-        <div style="margin-top: 30px; display: flex; justify-content: space-between; page-break-inside: avoid;">
-            <div style="width: 200px; text-align: center; font-size: 11px;">
-                <div>Mengetahui,</div>
-                <div style="font-weight: bold; margin-bottom: 50px;">Direktur / Pengelola Usaha</div>
-                <div style="border-bottom: 1px solid #000; font-weight: bold;">( .................................... )</div>
+        <div style="margin-top: 30px; page-break-inside: avoid;">
+            <div style="font-size: 11px; font-weight: 600; color: #334155; text-align: left; margin-bottom: 10px;">
+                <?php echo htmlspecialchars($kota); ?>, <?php echo tanggal_indo(date('Y-m-d')); ?>
             </div>
-            <div style="width: 200px; text-align: center; font-size: 11px;">
-                <div><?php echo htmlspecialchars($kota); ?>, <?php echo date('d F Y'); ?></div>
-                <div style="font-weight: bold; margin-bottom: 50px;">Bagian Keuangan / Akuntan</div>
-                <div style="border-bottom: 1px solid #000; font-weight: bold;">( .................................... )</div>
+            <div style="display: flex; justify-content: space-between;">
+                <div style="width: 220px; text-align: center; font-size: 11px;">
+                    <div>Mengetahui,</div>
+                    <div style="font-weight: bold; margin-bottom: 50px;">Direktur / Pengelola Usaha</div>
+                    <div style="border-bottom: 1px solid #000; font-weight: bold;">( .................................... )</div>
+                </div>
+                <div style="width: 220px; text-align: center; font-size: 11px;">
+                    <div>Dibuat Oleh,</div>
+                    <div style="font-weight: bold; margin-bottom: 50px;">Bagian Keuangan / Akuntan</div>
+                    <div style="border-bottom: 1px solid #000; font-weight: bold;">( .................................... )</div>
+                </div>
             </div>
         </div>
     </div>

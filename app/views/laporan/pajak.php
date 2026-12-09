@@ -479,6 +479,9 @@ foreach ($pphWithholding as $pw) {
 
         <!-- Blok Tanda Tangan -->
         <div class="row mt-5 pt-4 border-top" style="page-break-inside: avoid;">
+            <div class="col-12 text-start mb-2 text-muted small fw-semibold">
+                <?php echo htmlspecialchars($data['kota_laporan'] ?? 'Mojokerto'); ?>, <?php echo tanggal_indo(date('Y-m-d')); ?>
+            </div>
             <div class="col-6 text-center">
                 <p class="mb-1 text-muted small"><?php echo htmlspecialchars($data['penandatangan_1']['jabatan'] ?? 'Pimpinan'); ?></p>
                 <br><br><br>
@@ -486,9 +489,8 @@ foreach ($pphWithholding as $pw) {
                 <small class="text-muted">NIP/Identitas Penandatangan</small>
             </div>
             <div class="col-6 text-center">
-                <p class="mb-1 text-muted small"><?php echo htmlspecialchars($data['kota_laporan'] ?? 'Mojokerto'); ?>, <?php echo date('d F Y'); ?></p>
                 <p class="mb-1 text-muted small"><?php echo htmlspecialchars($data['penandatangan_2']['jabatan'] ?? 'Bendahara'); ?></p>
-                <br><br>
+                <br><br><br>
                 <p class="fw-bold mb-0 text-decoration-underline"><?php echo htmlspecialchars($data['penandatangan_2']['nama_user'] ?? 'Bendahara / Akuntan'); ?></p>
                 <small class="text-muted">NIP/Identitas Penandatangan</small>
             </div>

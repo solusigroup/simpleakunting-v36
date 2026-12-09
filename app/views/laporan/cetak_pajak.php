@@ -30,7 +30,7 @@ if (!function_exists('format_rupiah')) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Laporan Rekapitulasi Pajak - <?php echo htmlspecialchars($companyPrint['nama']); ?></title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="<?php echo BASEURL; ?>/css/print.css?v=3.6">
+    <link rel="stylesheet" href="<?php echo BASEURL; ?>/css/print.css?v=3.7">
     <style>
         .badge-tax {
             display: inline-block;
@@ -273,7 +273,7 @@ if (!function_exists('format_rupiah')) {
             <!-- 6. PENGESAHAN / TANDA TANGAN -->
             <div class="ttd-container">
                 <div class="ttd-city-date">
-                    <?php echo htmlspecialchars($kota); ?>, <?php echo date('d F Y'); ?>
+                    <?php echo htmlspecialchars($kota); ?>, <?php echo tanggal_indo(date('Y-m-d')); ?>
                 </div>
                 <div class="ttd-grid cols-2">
                     <div class="ttd-box">
