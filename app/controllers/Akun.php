@@ -34,7 +34,8 @@ class Akun extends Controller {
         $akun_model = $this->model('Akun');
         $kode_akun = $_POST['kode_akun'];
         if ($akun_model->isKodeAkunExists($kode_akun, $this->tenantId())) {
-            Flash::setFlash("Gagal! Kode Akun <strong>{$kode_akun}</strong> sudah digunakan.", 'danger');
+            $safeKodeAkun = htmlspecialchars((string)$kode_akun, ENT_QUOTES, 'UTF-8');
+            Flash::setFlashHtml("Gagal! Kode Akun <strong>{$safeKodeAkun}</strong> sudah digunakan.", 'danger');
             header('Location: ' . BASEURL . '/akun');
             exit;
         }
@@ -44,7 +45,7 @@ class Akun extends Controller {
                 'new_values' => $_POST
             ]);
             $summary = $akun_model->getSaldoAwalSummary($this->tenantId());
-            Flash::setFlash('Data akun berhasil ditambahkan.' . $this->_buildSaldoStatusFlashSuffix($summary), 'success');
+            Flash::setFlashHtml('Data akun berhasil ditambahkan.' . $this->_buildSaldoStatusFlashSuffix($summary), 'success');
         } else {
             Flash::setFlash('Gagal menambahkan data akun karena kesalahan teknis.', 'danger');
         }
@@ -82,7 +83,7 @@ class Akun extends Controller {
                 'new_values' => $_POST
             ]);
             $summary = $akun_model->getSaldoAwalSummary($this->tenantId());
-            Flash::setFlash('Data akun berhasil diubah.' . $this->_buildSaldoStatusFlashSuffix($summary), 'success');
+            Flash::setFlashHtml('Data akun berhasil diubah.' . $this->_buildSaldoStatusFlashSuffix($summary), 'success');
         } else {
             Flash::setFlash('Gagal mengubah data akun.', 'danger');
         }
@@ -100,7 +101,7 @@ class Akun extends Controller {
                 'old_values' => $oldAkun
             ]);
             $summary = $akun_model->getSaldoAwalSummary($this->tenantId());
-            Flash::setFlash('Data akun berhasil dihapus.' . $this->_buildSaldoStatusFlashSuffix($summary), 'success');
+            Flash::setFlashHtml('Data akun berhasil dihapus.' . $this->_buildSaldoStatusFlashSuffix($summary), 'success');
         } else {
             Flash::setFlash('Gagal menghapus data akun.', 'danger');
         }
@@ -144,7 +145,7 @@ class Akun extends Controller {
                         'new_values' => ['jumlah_akun' => count($dataToInsert)]
                     ]);
                     $summary = $akun_model->getSaldoAwalSummary($this->tenantId());
-                    Flash::setFlash('Data akun berhasil diimpor.' . $this->_buildSaldoStatusFlashSuffix($summary), 'success');
+                    Flash::setFlashHtml('Data akun berhasil diimpor.' . $this->_buildSaldoStatusFlashSuffix($summary), 'success');
                 }
             } catch (Exception $e) {
                 Flash::setFlash('Gagal mengimpor data: ' . $e->getMessage(), 'danger');
@@ -233,7 +234,7 @@ class Akun extends Controller {
         if (!empty($summary['is_balanced'])) {
             return ' <br><small><strong>Status Saldo Awal: SUDAH BALANCE</strong> (Total Debit = Kredit: Rp ' . number_format($summary['total_debit'], 2, ',', '.') . ').</small>';
         }
-        return ' <br><small><strong>Status Saldo Awal: BELUM BALANCE</strong> (Selisih Rp ' . number_format($summary['selisih_abs'], 2, ',', '.') . ' — kurang di sisi ' . htmlspecialchars($summary['sisi_kurang']) . '). Lanjutkan entry untuk mencapai Balance.</small>';
+        return ' <br><small><strong>Status Saldo Awal: BELUM BALANCE</strong> (Selisih Rp ' . number_format($summary['selisih_abs'], 2, ',', '.') . ' — kurang di sisi ' . htmlspecialchars((string)$summary['sisi_kurang'], ENT_QUOTES, 'UTF-8') . '). Lanjutkan entry untuk mencapai Balance.</small>';
     }
 }
 
