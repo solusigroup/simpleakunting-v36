@@ -175,6 +175,7 @@ class Penjualan_model {
 
             $queryDetail = "INSERT INTO penjualan_detail (id_penjualan, id_barang, kuantitas, harga, subtotal, akun_pendapatan) VALUES (:id_penjualan, :id_barang, :qty, :harga, :subtotal, :akun)";
             $queryUpdateStok = "UPDATE master_persediaan SET stok_saat_ini = stok_saat_ini - :qty WHERE id_barang = :id_barang AND tenant_id = :tenant_id";
+            $queryKartuStok = "INSERT INTO kartu_stok (id_barang, tipe_transaksi, kuantitas, keterangan) VALUES (:id_barang, 'OUT', :qty, :keterangan)";
             
             foreach ($data['details']['id_barang'] as $index => $id_barang) {
                 $barang = $persediaanModel->getBarangById($id_barang, $tenant_id);
@@ -194,6 +195,12 @@ class Penjualan_model {
                     $this->db->bind('qty', $qty);
                     $this->db->bind('id_barang', $id_barang);
                     $this->db->bind('tenant_id', $tenant_id);
+                    $this->db->execute();
+
+                    $this->db->query($queryKartuStok);
+                    $this->db->bind('id_barang', $id_barang);
+                    $this->db->bind('qty', $qty);
+                    $this->db->bind('keterangan', 'Faktur Penjualan: ' . $data['no_faktur']);
                     $this->db->execute();
                 }
             }

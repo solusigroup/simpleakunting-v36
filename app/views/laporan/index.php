@@ -84,6 +84,41 @@
         </div>
     </div>
 
+    <!-- Kelompok Laporan Persediaan & Mutasi -->
+    <div class="col-md-12 mt-5">
+        <h5 class="fw-bold d-flex align-items-center mb-3">
+            <i class="bi bi-boxes me-2 text-success"></i> Laporan Persediaan &amp; Mutasi Barang
+        </h5>
+    </div>
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm h-100 hover-card">
+            <div class="card-body p-4 d-flex align-items-start">
+                <div class="bg-success-soft text-success rounded-circle p-3 me-3">
+                    <i class="bi bi-box-seam-fill fs-4"></i>
+                </div>
+                <div>
+                    <h5 class="fw-bold">Laporan Persediaan</h5>
+                    <p class="text-muted small">Posisi stok barang per tanggal, kategori, harga pokok/jual, dan valuasi nilai persediaan.</p>
+                    <a href="<?php echo BASEURL; ?>/laporan/persediaan" class="btn btn-success btn-sm rounded-pill px-4 mt-2">Buka Laporan Persediaan</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm h-100 hover-card">
+            <div class="card-body p-4 d-flex align-items-start">
+                <div class="bg-info-soft text-info rounded-circle p-3 me-3">
+                    <i class="bi bi-arrow-left-right fs-4"></i>
+                </div>
+                <div>
+                    <h5 class="fw-bold">Laporan Mutasi Persediaan</h5>
+                    <p class="text-muted small">Rekapitulasi stok awal, barang masuk, barang keluar, stok akhir, serta rincian kartu mutasi per periode.</p>
+                    <a href="<?php echo BASEURL; ?>/laporan/mutasiPersediaan" class="btn btn-info text-white btn-sm rounded-pill px-4 mt-2">Buka Mutasi Persediaan</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Kelompok Laporan Perpajakan & Fiskal -->
     <div class="col-md-12 mt-5">
         <h5 class="fw-bold d-flex align-items-center mb-3">

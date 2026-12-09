@@ -244,6 +244,22 @@ class Laporan extends Controller {
         $this->view('templates/footer');
     }
 
+    public function persediaan() {
+        $data = $this->_preparePersediaanReport();
+        $data['judul'] = 'Laporan Persediaan';
+        $this->view('templates/header', $data);
+        $this->view('laporan/persediaan', $data);
+        $this->view('templates/footer');
+    }
+
+    public function mutasiPersediaan() {
+        $data = $this->_prepareMutasiPersediaanReport();
+        $data['judul'] = 'Laporan Mutasi Persediaan';
+        $this->view('templates/header', $data);
+        $this->view('laporan/mutasi_persediaan', $data);
+        $this->view('templates/footer');
+    }
+
     // --- EXCEL EXPORT METHODS ---
 
     public function eksporBukuBesar() {
@@ -876,6 +892,36 @@ class Laporan extends Controller {
         $this->view('laporan/cetak_pembelian', $data);
     }
 
+    public function eksporPersediaan() {
+        $data = $this->_preparePersediaanReport();
+        $this->_exportPersediaanExcel($data);
+    }
+
+    public function eksporPdfPersediaan() {
+        $data = $this->_preparePersediaanReport();
+        $this->_generatePdf('laporan/persediaan_pdf', $data, 'LaporanPersediaan', 'landscape');
+    }
+
+    public function cetakPersediaan() {
+        $data = $this->_preparePersediaanReport();
+        $this->view('laporan/cetak_persediaan', $data);
+    }
+
+    public function eksporMutasiPersediaan() {
+        $data = $this->_prepareMutasiPersediaanReport();
+        $this->_exportMutasiPersediaanExcel($data);
+    }
+
+    public function eksporPdfMutasiPersediaan() {
+        $data = $this->_prepareMutasiPersediaanReport();
+        $this->_generatePdf('laporan/mutasi_persediaan_pdf', $data, 'LaporanMutasiPersediaan', 'landscape');
+    }
+
+    public function cetakMutasiPersediaan() {
+        $data = $this->_prepareMutasiPersediaanReport();
+        $this->view('laporan/cetak_mutasi_persediaan', $data);
+    }
+
     public function audit() {
         if (!Auth::canAccessAuditTrail()) {
             Flash::setFlash('Akses Ditolak', 'Hanya Admin atau Superadmin yang dapat melihat Audit Trail.', 'danger');
@@ -1039,6 +1085,280 @@ class Laporan extends Controller {
 
         $filename = $isPenjualan ? 'Laporan_Penjualan' : 'Laporan_Pembelian';
         $this->_outputExcel($spreadsheet, $filename);
+    }
+
+    private function _preparePersediaanReport() {
+        $tenant_id = $this->tenantId();
+        $tanggal_selesai = $_POST['tanggal_selesai'] ?? $_POST['tanggal_selesai_export'] ?? $_GET['tanggal_selesai'] ?? date('Y-m-d');
+        $kategori = trim((string)($_POST['kategori'] ?? $_POST['kategori_export'] ?? $_GET['kategori'] ?? ''));
+        $kategori = ($kategori !== '') ? $kategori : null;
+        $status_stok = $_POST['status_stok'] ?? $_POST['status_stok_export'] ?? $_GET['status_stok'] ?? '';
+        $status_stok = in_array($status_stok, ['tersedia', 'menipis', 'habis'], true) ? $status_stok : null;
+        $search = trim((string)($_POST['search'] ?? $_POST['search_export'] ?? $_GET['search'] ?? ''));
+        $search = ($search !== '') ? $search : null;
+
+        $data = $this->_prepareLaporanData(null, [
+            'tanggal_selesai' => $tanggal_selesai
+        ]);
+
+        $persediaanModel = $this->model('Persediaan');
+        $rows = $persediaanModel->getLaporanPersediaan($tanggal_selesai, $kategori, $status_stok, $search, $tenant_id);
+        $rows = is_array($rows) ? $rows : [];
+
+        $summary = [
+            'count' => count($rows),
+            'total_qty' => 0.0,
+            'total_nilai_beli' => 0.0,
+            'total_nilai_jual' => 0.0,
+            'total_potensi_laba' => 0.0,
+            'stok_menipis_count' => 0,
+            'stok_habis_count' => 0,
+        ];
+
+        foreach ($rows as $r) {
+            $stok = (float)($r['stok_posisi'] ?? 0);
+            $summary['total_qty'] += $stok;
+            $summary['total_nilai_beli'] += (float)($r['nilai_persediaan'] ?? 0);
+            $summary['total_nilai_jual'] += (float)($r['nilai_jual'] ?? 0);
+            $summary['total_potensi_laba'] += (float)($r['potensi_laba'] ?? 0);
+            if ($stok <= 0) {
+                $summary['stok_habis_count']++;
+            } elseif ($stok <= 5) {
+                $summary['stok_menipis_count']++;
+            }
+        }
+
+        $data['laporan'] = $rows;
+        $data['summary'] = $summary;
+        $data['categories'] = $persediaanModel->getKategoriList($tenant_id);
+        $data['tanggal_selesai'] = $tanggal_selesai;
+        $data['kategori'] = $kategori;
+        $data['status_stok'] = $status_stok;
+        $data['search'] = $search;
+
+        return $data;
+    }
+
+    private function _prepareMutasiPersediaanReport() {
+        $tenant_id = $this->tenantId();
+        $tanggal_mulai = $_POST['tanggal_mulai'] ?? $_POST['tanggal_mulai_export'] ?? $_GET['tanggal_mulai'] ?? date('Y-m-01');
+        $tanggal_selesai = $_POST['tanggal_selesai'] ?? $_POST['tanggal_selesai_export'] ?? $_GET['tanggal_selesai'] ?? date('Y-m-t');
+        $id_barang = $_POST['id_barang'] ?? $_POST['id_barang_export'] ?? $_GET['id_barang'] ?? null;
+        $id_barang = ($id_barang !== '' && $id_barang !== null) ? (int)$id_barang : null;
+        $kategori = trim((string)($_POST['kategori'] ?? $_POST['kategori_export'] ?? $_GET['kategori'] ?? ''));
+        $kategori = ($kategori !== '') ? $kategori : null;
+        $jenis_mutasi = $_POST['jenis_mutasi'] ?? $_POST['jenis_mutasi_export'] ?? $_GET['jenis_mutasi'] ?? '';
+        $jenis_mutasi = in_array($jenis_mutasi, ['IN', 'OUT', 'aktif'], true) ? $jenis_mutasi : null;
+        $mode = $_POST['mode'] ?? $_POST['mode_export'] ?? $_GET['mode'] ?? 'rekap';
+        $mode = in_array($mode, ['rekap', 'kartu'], true) ? $mode : 'rekap';
+
+        $data = $this->_prepareLaporanData(null, [
+            'tanggal_mulai' => $tanggal_mulai,
+            'tanggal_selesai' => $tanggal_selesai
+        ]);
+
+        $persediaanModel = $this->model('Persediaan');
+        $mutasi = $persediaanModel->getLaporanMutasiPersediaan(
+            $tanggal_mulai,
+            $tanggal_selesai,
+            $id_barang,
+            $kategori,
+            $jenis_mutasi,
+            $tenant_id
+        );
+
+        $rekap = $mutasi['rekap'] ?? [];
+        $kartu = $mutasi['kartu'] ?? [];
+
+        $summary = [
+            'item_count' => count($rekap),
+            'trx_count' => count($kartu),
+            'total_awal_qty' => 0.0,
+            'total_masuk_qty' => 0.0,
+            'total_keluar_qty' => 0.0,
+            'total_akhir_qty' => 0.0,
+            'total_awal_nilai' => 0.0,
+            'total_masuk_nilai' => 0.0,
+            'total_keluar_nilai' => 0.0,
+            'total_akhir_nilai' => 0.0,
+        ];
+
+        foreach ($rekap as $row) {
+            $summary['total_awal_qty'] += (float)$row['stok_awal_periode'];
+            $summary['total_masuk_qty'] += (float)$row['total_masuk'];
+            $summary['total_keluar_qty'] += (float)$row['total_keluar'];
+            $summary['total_akhir_qty'] += (float)$row['stok_akhir_periode'];
+            $summary['total_awal_nilai'] += (float)$row['nilai_awal'];
+            $summary['total_masuk_nilai'] += (float)$row['nilai_masuk'];
+            $summary['total_keluar_nilai'] += (float)$row['nilai_keluar'];
+            $summary['total_akhir_nilai'] += (float)$row['nilai_akhir'];
+        }
+
+        $selectedBarang = null;
+        if (!empty($id_barang)) {
+            $selectedBarang = $persediaanModel->getBarangById($id_barang, $tenant_id);
+        }
+
+        $data['rekap'] = $rekap;
+        $data['kartu'] = $kartu;
+        $data['saldo_awal_selected'] = $mutasi['saldo_awal_selected'] ?? null;
+        $data['saldo_akhir_selected'] = $mutasi['saldo_akhir_selected'] ?? null;
+        $data['selected_barang'] = $selectedBarang;
+        $data['summary'] = $summary;
+        $data['all_barang'] = $persediaanModel->getAllBarang($tenant_id);
+        $data['categories'] = $persediaanModel->getKategoriList($tenant_id);
+        $data['tanggal_mulai'] = $tanggal_mulai;
+        $data['tanggal_selesai'] = $tanggal_selesai;
+        $data['id_barang'] = $id_barang;
+        $data['kategori'] = $kategori;
+        $data['jenis_mutasi'] = $jenis_mutasi;
+        $data['mode'] = $mode;
+
+        return $data;
+    }
+
+    private function _exportPersediaanExcel(array $data) {
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Laporan Persediaan');
+        $sheet->setCellValue('A1', $data['perusahaan']['nama_perusahaan'] ?? 'SimpleAkunting')->getStyle('A1')->getFont()->setBold(true)->setSize(14);
+        $sheet->setCellValue('A2', 'LAPORAN POSISI & VALUASI PERSEDIAAN')->getStyle('A2')->getFont()->setBold(true)->setSize(12);
+        $sheet->setCellValue('A3', 'Per Tanggal: ' . ($data['periode_1'] ?? '-'));
+
+        $row = 5;
+        $headers = ['No', 'Kode Barang', 'Nama Barang', 'Kategori', 'Satuan', 'Stok Awal', 'Total Masuk', 'Total Keluar', 'Stok Akhir', 'Harga Beli', 'Harga Jual', 'Nilai Persediaan (HPP)', 'Potensi Nilai Jual'];
+        $sheet->fromArray($headers, NULL, 'A' . $row);
+        $sheet->getStyle("A{$row}:M{$row}")->getFont()->setBold(true);
+        $row++;
+
+        $no = 1;
+        foreach (($data['laporan'] ?? []) as $item) {
+            $sheet->fromArray([
+                $no++,
+                $item['kode_barang'] ?? '-',
+                $item['nama_barang'] ?? '-',
+                $item['kategori'] ?? '-',
+                $item['satuan'] ?? '-',
+                (float)($item['stok_awal'] ?? 0),
+                (float)($item['total_masuk_sd'] ?? 0),
+                (float)($item['total_keluar_sd'] ?? 0),
+                (float)($item['stok_posisi'] ?? 0),
+                (float)($item['harga_beli'] ?? 0),
+                (float)($item['harga_jual'] ?? 0),
+                (float)($item['nilai_persediaan'] ?? 0),
+                (float)($item['nilai_jual'] ?? 0),
+            ], NULL, 'A' . $row);
+            $row++;
+        }
+
+        $summary = $data['summary'] ?? [];
+        $sheet->setCellValue("A{$row}", 'TOTAL');
+        $sheet->mergeCells("A{$row}:H{$row}");
+        $sheet->setCellValue("I{$row}", (float)($summary['total_qty'] ?? 0));
+        $sheet->setCellValue("L{$row}", (float)($summary['total_nilai_beli'] ?? 0));
+        $sheet->setCellValue("M{$row}", (float)($summary['total_nilai_jual'] ?? 0));
+        $sheet->getStyle("A{$row}:M{$row}")->getFont()->setBold(true);
+        $sheet->getStyle("F6:M{$row}")->getNumberFormat()->setFormatCode('#,##0.00');
+
+        foreach (range('A', 'M') as $col) {
+            $sheet->getColumnDimension($col)->setAutoSize(true);
+        }
+
+        $this->_outputExcel($spreadsheet, 'Laporan_Persediaan');
+    }
+
+    private function _exportMutasiPersediaanExcel(array $data) {
+        $spreadsheet = new Spreadsheet();
+
+        // Sheet 1: Rekapitulasi Mutasi per Barang
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Rekap Mutasi');
+        $sheet->setCellValue('A1', $data['perusahaan']['nama_perusahaan'] ?? 'SimpleAkunting')->getStyle('A1')->getFont()->setBold(true)->setSize(14);
+        $sheet->setCellValue('A2', 'LAPORAN MUTASI PERSEDIAAN (REKAP PER BARANG)')->getStyle('A2')->getFont()->setBold(true)->setSize(12);
+        $sheet->setCellValue('A3', 'Periode: ' . ($data['periode_1'] ?? '-'));
+
+        $row = 5;
+        $headers = ['No', 'Kode Barang', 'Nama Barang', 'Kategori', 'Satuan', 'Stok Awal', 'Masuk (Beli)', 'Masuk (Produksi)', 'Total Masuk', 'Keluar (Jual)', 'Keluar (Produksi)', 'Total Keluar', 'Stok Akhir', 'Harga Beli', 'Nilai Akhir'];
+        $sheet->fromArray($headers, NULL, 'A' . $row);
+        $sheet->getStyle("A{$row}:O{$row}")->getFont()->setBold(true);
+        $row++;
+
+        $no = 1;
+        foreach (($data['rekap'] ?? []) as $item) {
+            $sheet->fromArray([
+                $no++,
+                $item['kode_barang'] ?? '-',
+                $item['nama_barang'] ?? '-',
+                $item['kategori'] ?? '-',
+                $item['satuan'] ?? '-',
+                (float)$item['stok_awal_periode'],
+                (float)$item['masuk_beli'],
+                (float)$item['masuk_produksi'],
+                (float)$item['total_masuk'],
+                (float)$item['keluar_jual'],
+                (float)$item['keluar_produksi'],
+                (float)$item['total_keluar'],
+                (float)$item['stok_akhir_periode'],
+                (float)$item['harga_beli'],
+                (float)$item['nilai_akhir'],
+            ], NULL, 'A' . $row);
+            $row++;
+        }
+
+        $summary = $data['summary'] ?? [];
+        $sheet->setCellValue("A{$row}", 'TOTAL');
+        $sheet->mergeCells("A{$row}:E{$row}");
+        $sheet->setCellValue("F{$row}", (float)($summary['total_awal_qty'] ?? 0));
+        $sheet->setCellValue("I{$row}", (float)($summary['total_masuk_qty'] ?? 0));
+        $sheet->setCellValue("L{$row}", (float)($summary['total_keluar_qty'] ?? 0));
+        $sheet->setCellValue("M{$row}", (float)($summary['total_akhir_qty'] ?? 0));
+        $sheet->setCellValue("O{$row}", (float)($summary['total_akhir_nilai'] ?? 0));
+        $sheet->getStyle("A{$row}:O{$row}")->getFont()->setBold(true);
+        $sheet->getStyle("F6:O{$row}")->getNumberFormat()->setFormatCode('#,##0.00');
+        foreach (range('A', 'O') as $col) {
+            $sheet->getColumnDimension($col)->setAutoSize(true);
+        }
+
+        // Sheet 2: Rincian Transaksi Mutasi
+        $sheet2 = $spreadsheet->createSheet();
+        $sheet2->setTitle('Rincian Mutasi');
+        $sheet2->setCellValue('A1', $data['perusahaan']['nama_perusahaan'] ?? 'SimpleAkunting')->getStyle('A1')->getFont()->setBold(true)->setSize(14);
+        $sheet2->setCellValue('A2', 'RINCIAN TRANSAKSI MUTASI PERSEDIAAN')->getStyle('A2')->getFont()->setBold(true)->setSize(12);
+        $sheet2->setCellValue('A3', 'Periode: ' . ($data['periode_1'] ?? '-'));
+
+        $r2 = 5;
+        $headers2 = ['No', 'Tanggal', 'No. Dokumen', 'Sumber', 'Tipe', 'Kode Barang', 'Nama Barang', 'Satuan', 'Masuk', 'Keluar', 'Saldo Setelah', 'Keterangan'];
+        $sheet2->fromArray($headers2, NULL, 'A' . $r2);
+        $sheet2->getStyle("A{$r2}:L{$r2}")->getFont()->setBold(true);
+        $r2++;
+
+        $no2 = 1;
+        foreach (($data['kartu'] ?? []) as $mov) {
+            $sheet2->fromArray([
+                $no2++,
+                date('d/m/Y', strtotime($mov['tanggal'])),
+                $mov['no_dokumen'] ?? '-',
+                $mov['sumber'] ?? '-',
+                $mov['tipe_mutasi'] ?? '-',
+                $mov['kode_barang'] ?? '-',
+                $mov['nama_barang'] ?? '-',
+                $mov['satuan'] ?? '-',
+                (float)($mov['qty_masuk'] ?? 0),
+                (float)($mov['qty_keluar'] ?? 0),
+                (float)($mov['saldo_setelah'] ?? 0),
+                $mov['keterangan'] ?? '-',
+            ], NULL, 'A' . $r2);
+            $r2++;
+        }
+        if ($r2 > 6) {
+            $sheet2->getStyle("I6:K" . ($r2 - 1))->getNumberFormat()->setFormatCode('#,##0.00');
+        }
+        foreach (range('A', 'L') as $col) {
+            $sheet2->getColumnDimension($col)->setAutoSize(true);
+        }
+
+        $spreadsheet->setActiveSheetIndex(0);
+        $this->_outputExcel($spreadsheet, 'Laporan_Mutasi_Persediaan');
     }
 
     private function _prepareLaporanData($modelFunction, $params, $modelName = 'Jurnal') {
