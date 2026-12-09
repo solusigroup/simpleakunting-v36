@@ -1,7 +1,7 @@
 <?php
-$c = $data['perusahaan'] ?? [];
-$logoPath = !empty($c['path_logo']) ? BASEURL . '/' . $c['path_logo'] : BASEURL . '/img/logo_jatim.png';
-$kota = !empty($c['kota_laporan']) ? $c['kota_laporan'] : 'Mojokerto';
+$c = is_array($data['perusahaan'] ?? null) ? $data['perusahaan'] : [];
+$companyPrint = get_perusahaan_print_info($c, $data['kota_laporan'] ?? null);
+$kota = $companyPrint['kota'] !== '' ? $companyPrint['kota'] : 'Mojokerto';
 $k = $data['kesehatan'] ?? [];
 $r = $k['rasio_data'] ?? [];
 $ringkasan = $r['ringkasan_keuangan'] ?? [];
@@ -11,7 +11,7 @@ $ringkasan = $r['ringkasan_keuangan'] ?? [];
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Laporan Analisa Bisnis & Kesehatan Usaha - <?php echo htmlspecialchars($c['nama_perusahaan'] ?? 'SimpleAkunting'); ?></title>
+    <title>Laporan Analisa Bisnis & Kesehatan Usaha - <?php echo htmlspecialchars($companyPrint['nama']); ?></title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="<?php echo BASEURL; ?>/css/print.css?v=3.6">
     <style>
@@ -105,13 +105,15 @@ $ringkasan = $r['ringkasan_keuangan'] ?? [];
     <div class="print-page">
         <!-- Kop Surat -->
         <div style="display: flex; align-items: center; border-bottom: 2px solid #000; padding-bottom: 12px; margin-bottom: 16px;">
-            <img src="<?php echo $logoPath; ?>" alt="Logo" style="width: 60px; height: 60px; object-fit: contain; margin-right: 16px;">
+            <?php if ($companyPrint['has_logo']): ?>
+                <img src="<?php echo htmlspecialchars($companyPrint['logo_url']); ?>" alt="Logo Perusahaan" style="width: 60px; height: 60px; object-fit: contain; margin-right: 16px;" onerror="this.style.display='none'">
+            <?php endif; ?>
             <div style="flex: 1;">
                 <h2 style="margin: 0; font-size: 18px; font-weight: 800; text-transform: uppercase; color: #000;">
-                    <?php echo htmlspecialchars($c['nama_perusahaan'] ?? 'BUMDesa / Perusahaan'); ?>
+                    <?php echo htmlspecialchars($companyPrint['nama']); ?>
                 </h2>
                 <div style="font-size: 11px; color: #333; margin-top: 2px;">
-                    <?php echo htmlspecialchars($c['alamat'] ?? ''); ?> &bull; Telp: <?php echo htmlspecialchars($c['telepon'] ?? '-'); ?>
+                    <?php echo htmlspecialchars($companyPrint['alamat']); ?> &bull; Telp: <?php echo htmlspecialchars($companyPrint['telepon'] !== '' ? $companyPrint['telepon'] : '-'); ?>
                 </div>
                 <div style="font-size: 11px; font-weight: bold; color: #1e3a8a; margin-top: 2px;">
                     LAPORAN HASIL EVALUASI & ANALISA KESEHATAN USAHA

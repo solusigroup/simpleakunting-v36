@@ -1,12 +1,13 @@
 <?php
 $rows = $data['laporan'] ?? [];
 $summary = $data['summary'] ?? [];
+$companyPrint = get_perusahaan_print_info($data['perusahaan'] ?? null, $data['kota_laporan'] ?? null);
 ?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>LAPORAN PERSEDIAAN - <?php echo htmlspecialchars($data['perusahaan']['nama_perusahaan'] ?? ''); ?></title>
+    <title>LAPORAN PERSEDIAAN - <?php echo htmlspecialchars($companyPrint['nama']); ?></title>
     <style>
         body { font-family: 'Helvetica', 'Arial', sans-serif; font-size: 8.5pt; color: #1e293b; margin: 0; padding: 0; line-height: 1.4; }
         .header { text-align: center; margin-bottom: 12px; }
@@ -29,12 +30,7 @@ $summary = $data['summary'] ?? [];
     </style>
 </head>
 <body>
-    <div class="header">
-        <h2><?php echo htmlspecialchars($data['perusahaan']['nama_perusahaan'] ?? 'KLINIK BUMDESA PROVINSI JAWA TIMUR'); ?></h2>
-        <p><?php echo htmlspecialchars($data['perusahaan']['alamat'] ?? ''); ?></p>
-        <p><?php if (!empty($data['perusahaan']['telepon'])) echo 'Telp: ' . htmlspecialchars($data['perusahaan']['telepon']) . ' | '; ?>Email: <?php echo htmlspecialchars($data['perusahaan']['email'] ?? '-'); ?></p>
-    </div>
-    <div class="divider-double"></div>
+    <?php require APPROOT . '/app/views/templates/_pdf_kop.php'; ?>
 
     <div class="report-title">
         <h3>LAPORAN POSISI &amp; VALUASI PERSEDIAAN</h3>

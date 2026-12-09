@@ -25,7 +25,7 @@ foreach ($transaksiList as $t) {
 }
 ?>
 
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3 d-print-none">
     <div>
         <nav aria-label="breadcrumb">
             <ol class="breadcrumb mb-1 small">
@@ -71,6 +71,7 @@ foreach ($transaksiList as $t) {
 </div>
 
 <!-- Header Cetak -->
+<?php $kopBadgeText = 'LAPORAN SIMPANAN'; require APPROOT . '/app/views/templates/_print_kop_inline.php'; ?>
 <div class="d-none d-print-block mb-4 text-center">
     <h3 class="fw-bold mb-1">LAPORAN SIMPANAN NASABAH</h3>
     <p class="text-muted small mb-0">Periode Mutasi: <?php echo date('d/m/Y', strtotime($tglMulai)); ?> s/d <?php echo date('d/m/Y', strtotime($tglSelesai)); ?></p>

@@ -1,8 +1,12 @@
+<?php
+$companyPrint = get_perusahaan_print_info($data['perusahaan'] ?? null);
+$isGlobal = !empty($data['scope']['is_global']);
+?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title><?php echo htmlspecialchars($data['judul']); ?> - SimpleAkunting</title>
+    <title><?php echo htmlspecialchars($data['judul']); ?> - <?php echo htmlspecialchars($isGlobal ? 'Sistem Pusat' : $companyPrint['nama']); ?></title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>
         body { font-size: 12px; color: #111827; }
@@ -20,14 +24,22 @@
     </div>
 
     <div class="print-header d-flex justify-content-between align-items-end">
-        <div>
-            <h4 class="fw-bold mb-1">LAPORAN AUDIT TRAIL AKTIVITAS</h4>
-            <div class="text-muted">
-                <?php if ($data['scope']['is_global']): ?>
-                    Cakupan: Global Seluruh Sistem &amp; Tenant (Superadmin)
-                <?php else: ?>
-                    Entitas: <?php echo htmlspecialchars($data['perusahaan']['nama_perusahaan'] ?? (Auth::user()['tenant_name'] ?? 'Tenant')); ?>
-                <?php endif; ?>
+        <div class="d-flex align-items-center gap-3">
+            <?php if (!$isGlobal && $companyPrint['has_logo']): ?>
+                <img src="<?php echo htmlspecialchars($companyPrint['logo_url']); ?>" alt="Logo Perusahaan" style="width: 52px; height: 52px; object-fit: contain;" onerror="this.style.display='none'">
+            <?php endif; ?>
+            <div>
+                <h4 class="fw-bold mb-1">LAPORAN AUDIT TRAIL AKTIVITAS</h4>
+                <div class="text-muted">
+                    <?php if ($isGlobal): ?>
+                        Cakupan: Global Seluruh Sistem &amp; Tenant (Superadmin)
+                    <?php else: ?>
+                        <strong><?php echo htmlspecialchars($companyPrint['nama']); ?></strong>
+                        <?php if ($companyPrint['alamat'] !== '' && $companyPrint['alamat'] !== '-'): ?>
+                            &bull; <?php echo htmlspecialchars($companyPrint['alamat']); ?>
+                        <?php endif; ?>
+                    <?php endif; ?>
+                </div>
             </div>
         </div>
         <div class="text-end small">

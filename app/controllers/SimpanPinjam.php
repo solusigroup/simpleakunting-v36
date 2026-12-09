@@ -362,6 +362,7 @@ class SimpanPinjam extends Controller {
         $data['judul'] = 'Buku Tabungan / Mutasi Simpanan: ' . $data['rekening']['no_rekening'];
         $data['mutasi'] = $spModel->getRiwayatTransaksiSimpanan($this->tenantId(), $id_rekening);
         $data['akun_kas'] = $this->model('Akun')->getAkunKasBank($this->tenantId());
+        $data['perusahaan'] = $this->model('Perusahaan')->getPerusahaan($this->tenantId());
 
         $this->view('templates/header', $data);
         $this->view('simpanpinjam/buku_tabungan', $data);
@@ -378,6 +379,7 @@ class SimpanPinjam extends Controller {
         $data['tgl_selesai'] = $tglSelesai;
         $data['rekening'] = $spModel->getAllRekeningSimpanan($this->tenantId());
         $data['transaksi'] = $spModel->getRiwayatTransaksiSimpanan($this->tenantId(), null, $tglMulai, $tglSelesai);
+        $data['perusahaan'] = $this->model('Perusahaan')->getPerusahaan($this->tenantId());
 
         $this->view('templates/header', $data);
         $this->view('simpanpinjam/laporan_simpanan', $data);
@@ -464,6 +466,7 @@ class SimpanPinjam extends Controller {
         $data['judul'] = 'Detail Pinjaman: ' . $data['pinjaman']['no_pinjaman'];
         $data['akun_kas'] = $this->model('Akun')->getAkunKasBank($this->tenantId());
         $data['pengaturan'] = $spModel->getPengaturan($this->tenantId());
+        $data['perusahaan'] = $this->model('Perusahaan')->getPerusahaan($this->tenantId());
 
         $this->view('templates/header', $data);
         $this->view('simpanpinjam/pinjaman_detail', $data);
@@ -556,6 +559,7 @@ class SimpanPinjam extends Controller {
         $tglCutOff = $_GET['cut_off'] ?? date('Y-m-d');
         $data['cut_off'] = $tglCutOff;
         $data['laporan'] = $spModel->getLaporanKolektibilitas($this->tenantId(), $tglCutOff);
+        $data['perusahaan'] = $this->model('Perusahaan')->getPerusahaan($this->tenantId());
 
         $this->view('templates/header', $data);
         $this->view('simpanpinjam/laporan_pinjaman', $data);

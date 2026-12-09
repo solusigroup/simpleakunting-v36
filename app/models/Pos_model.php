@@ -227,7 +227,7 @@ class Pos_model {
         if (!$tenant_id || !$id) return false;
         try {
             $this->db->query("SELECT pt.*, p.id_pelanggan, p.no_faktur, p.tanggal_faktur, p.pajak as total_pajak, p.diskon as total_diskon,
-                                     pl.nama_pelanggan, pr.nama_perusahaan, pr.alamat as alamat_perusahaan, pr.telepon as telepon_perusahaan
+                                     pl.nama_pelanggan, pr.nama_perusahaan, pr.alamat as alamat_perusahaan, pr.telepon as telepon_perusahaan, pr.path_logo as logo_perusahaan
                               FROM pos_transactions pt
                               JOIN penjualan p ON pt.id_penjualan = p.id_penjualan AND p.tenant_id = pt.tenant_id
                               LEFT JOIN pelanggan pl ON p.id_pelanggan = pl.id_pelanggan AND pl.tenant_id = pt.tenant_id

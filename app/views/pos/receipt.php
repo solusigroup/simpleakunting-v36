@@ -116,10 +116,23 @@
     <div class="receipt-container">
         
         <!-- Company Header -->
+        <?php
+        $companyPrint = get_perusahaan_print_info([
+            'nama_perusahaan' => $data['transaksi']['nama_perusahaan'] ?? '',
+            'alamat'          => $data['transaksi']['alamat_perusahaan'] ?? '',
+            'telepon'         => $data['transaksi']['telepon_perusahaan'] ?? '',
+            'path_logo'       => $data['transaksi']['logo_perusahaan'] ?? '',
+        ]);
+        ?>
         <div class="text-center">
-            <div class="fw-bold text-uppercase" style="font-size: 15px;"><?php echo $data['transaksi']['nama_perusahaan'] ?? 'SIMPLEAKUNTING'; ?></div>
-            <div style="font-size: 11px;"><?php echo $data['transaksi']['alamat_perusahaan'] ?? 'Alamat Perusahaan'; ?></div>
-            <div style="font-size: 11px;">Tlp: <?php echo $data['transaksi']['telepon_perusahaan'] ?? '-'; ?></div>
+            <?php if ($companyPrint['has_logo']): ?>
+                <div style="margin-bottom: 6px;">
+                    <img src="<?php echo htmlspecialchars($companyPrint['logo_url']); ?>" alt="Logo Perusahaan" style="max-height: 44px; max-width: 120px; object-fit: contain;" onerror="this.style.display='none'">
+                </div>
+            <?php endif; ?>
+            <div class="fw-bold text-uppercase" style="font-size: 15px;"><?php echo htmlspecialchars($companyPrint['nama']); ?></div>
+            <div style="font-size: 11px;"><?php echo htmlspecialchars($companyPrint['alamat'] !== '-' ? $companyPrint['alamat'] : 'Alamat Perusahaan'); ?></div>
+            <div style="font-size: 11px;">Tlp: <?php echo htmlspecialchars($companyPrint['telepon'] !== '' ? $companyPrint['telepon'] : '-'); ?></div>
         </div>
 
         <div class="border-dashed"></div>

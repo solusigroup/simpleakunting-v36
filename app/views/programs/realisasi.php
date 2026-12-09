@@ -1,19 +1,21 @@
 <?php 
 $realisasi = $data['realisasi'];
 $program = $realisasi['program'];
-$c = $data['perusahaan'] ?? [];
-$logoPath = !empty($c['path_logo']) ? BASEURL . '/' . $c['path_logo'] : BASEURL . '/img/logo_jatim.png';
-$kota = $c['kota_laporan'] ?? 'Mojokerto';
+$c = is_array($data['perusahaan'] ?? null) ? $data['perusahaan'] : [];
+$companyPrint = get_perusahaan_print_info($c, $data['kota_laporan'] ?? null);
+$kota = $companyPrint['kota'] !== '' ? $companyPrint['kota'] : 'Mojokerto';
 ?>
 <div class="container-fluid">
     <!-- Kop Surat Resmi (Print Only) -->
     <div class="d-none d-print-block mb-4">
         <div style="display: flex; align-items: center; gap: 20px; padding-bottom: 12px;">
-            <img src="<?php echo $logoPath; ?>" alt="Logo" style="width: 65px; height: 65px; object-fit: contain;" onerror="this.src='<?php echo BASEURL; ?>/img/icon-512.png'">
+            <?php if ($companyPrint['has_logo']): ?>
+                <img src="<?php echo htmlspecialchars($companyPrint['logo_url']); ?>" alt="Logo Perusahaan" style="width: 65px; height: 65px; object-fit: contain;" onerror="this.style.display='none'">
+            <?php endif; ?>
             <div style="flex-grow: 1;">
-                <div style="font-size: 15pt; font-weight: 800; text-transform: uppercase; color: #0f172a; line-height: 1.2;"><?php echo htmlspecialchars($c['nama_perusahaan'] ?? 'KLINIK BUMDESA PROVINSI JAWA TIMUR'); ?></div>
-                <div style="font-size: 8.5pt; font-weight: 600; color: #475569; text-transform: uppercase;"><?php echo htmlspecialchars($c['jenis_usaha'] ?? 'Sistem Informasi Akuntansi & Tata Kelola Keuangan'); ?></div>
-                <div style="font-size: 8pt; color: #64748b;"><?php echo htmlspecialchars($c['alamat'] ?? 'Jawa Timur, Indonesia'); ?></div>
+                <div style="font-size: 15pt; font-weight: 800; text-transform: uppercase; color: #0f172a; line-height: 1.2;"><?php echo htmlspecialchars($companyPrint['nama']); ?></div>
+                <div style="font-size: 8.5pt; font-weight: 600; color: #475569; text-transform: uppercase;"><?php echo htmlspecialchars($companyPrint['jenis_usaha']); ?></div>
+                <div style="font-size: 8pt; color: #64748b;"><?php echo htmlspecialchars($companyPrint['alamat']); ?></div>
             </div>
             <div style="text-align: right;">
                 <span style="display: inline-block; padding: 3px 8px; font-size: 7.5pt; font-weight: 700; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 4px;">REALISASI PROGRAM</span>

@@ -627,6 +627,7 @@
         const CSRF_TOKEN = '<?php echo Auth::getCsrfToken(); ?>';
         const BASE_URL = '<?php echo BASEURL; ?>';
         const COMPANY = <?php echo json_encode($data['perusahaan'] ?? []); ?>;
+        const COMPANY_PRINT = <?php echo json_encode(get_perusahaan_print_info($data['perusahaan'] ?? null)); ?>;
         const KASIR_NAME = <?php echo json_encode(Auth::user()['name'] ?? ''); ?>;
 
         // Cart State
@@ -1090,9 +1091,14 @@
 
             const rawSub = cart.reduce((a, b) => a + b.subtotal, 0);
             
+            const logoHtml = COMPANY_PRINT.has_logo && COMPANY_PRINT.logo_url
+                ? `<div class="mb-2"><img src="${COMPANY_PRINT.logo_url}" alt="Logo Perusahaan" style="max-height: 44px; max-width: 120px; object-fit: contain;" onerror="this.style.display='none'"></div>`
+                : '';
+
             paper.innerHTML = `
 <div class="text-center mb-3">
-    <div class="fw-bold fs-6 text-uppercase">${COMPANY.nama_perusahaan || 'SIMPLEAKUNTING'}</div>
+    ${logoHtml}
+    <div class="fw-bold fs-6 text-uppercase">${COMPANY_PRINT.nama || COMPANY.nama_perusahaan || 'Nama Perusahaan'}</div>
     <div class="small opacity-75">${COMPANY.alamat || 'Alamat Perusahaan'}</div>
     <div class="small opacity-75">Tlp: ${COMPANY.telepon || '-'}</div>
 </div>

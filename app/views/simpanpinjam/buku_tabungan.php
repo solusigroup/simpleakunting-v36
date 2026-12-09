@@ -4,7 +4,9 @@ $mutasi = $data['mutasi'] ?? [];
 $akunKasList = $data['akun_kas'] ?? [];
 ?>
 
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+<?php $kopBadgeText = 'BUKU TABUNGAN'; $kopSubtitle = 'BUKU TABUNGAN / MUTASI REKENING SIMPANAN'; require APPROOT . '/app/views/templates/_print_kop_inline.php'; ?>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3 d-print-none">
     <div>
         <nav aria-label="breadcrumb">
             <ol class="breadcrumb mb-1 small">

@@ -6,7 +6,9 @@ $isKelompok = ($p['tipe_debitur'] === 'Kelompok');
 $debiturNama = $isKelompok ? $p['nama_kelompok'] : $p['nama_nasabah'];
 ?>
 
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+<?php $kopBadgeText = 'KARTU PINJAMAN'; $kopSubtitle = 'KARTU PINJAMAN & JADWAL ANGSURAN'; require APPROOT . '/app/views/templates/_print_kop_inline.php'; ?>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3 d-print-none">
     <div>
         <nav aria-label="breadcrumb">
             <ol class="breadcrumb mb-1 small">

@@ -1,7 +1,7 @@
 <?php
-$c = $data['perusahaan'] ?? [];
-$logoPath = !empty($c['path_logo']) ? BASEURL . '/' . $c['path_logo'] : BASEURL . '/img/logo_jatim.png';
-$kota = !empty($data['kota_laporan']) ? $data['kota_laporan'] : ($c['kota_laporan'] ?? 'Mojokerto');
+$c = is_array($data['perusahaan'] ?? null) ? $data['perusahaan'] : [];
+$companyPrint = get_perusahaan_print_info($c, $data['kota_laporan'] ?? null);
+$kota = $companyPrint['kota'] !== '' ? $companyPrint['kota'] : 'Mojokerto';
 $lap = $data['laporan'] ?? [];
 
 $totals = array_fill_keys([
@@ -30,7 +30,7 @@ $labaBersih = $totals['lr_kredit'] - $totals['lr_debit'];
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Neraca Lajur 10 Kolom - <?php echo htmlspecialchars($c['nama_perusahaan'] ?? 'SimpleAkunting'); ?></title>
+    <title>Neraca Lajur 10 Kolom - <?php echo htmlspecialchars($companyPrint['nama']); ?></title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="<?php echo BASEURL; ?>/css/print.css?v=3.6">
     <style>
@@ -142,25 +142,7 @@ $labaBersih = $totals['lr_kredit'] - $totals['lr_debit'];
         <div class="paper-canvas landscape-canvas">
             
             <!-- 1. KOP SURAT RESMI KORPORASI -->
-            <header class="kop-header">
-                <div class="kop-brand">
-                    <img src="<?php echo $logoPath; ?>" alt="Logo" class="kop-logo" onerror="this.src='<?php echo BASEURL; ?>/img/icon-512.png'">
-                    <div>
-                        <h1 class="kop-title"><?php echo htmlspecialchars($c['nama_perusahaan'] ?? 'KLINIK BUMDESA PROVINSI JAWA TIMUR'); ?></h1>
-                        <p class="kop-sub"><?php echo htmlspecialchars($c['jenis_usaha'] ?? 'Sistem Informasi Akuntansi & Tata Kelola Keuangan'); ?></p>
-                        <p class="kop-desc"><?php echo htmlspecialchars($c['alamat'] ?? 'Jawa Timur, Indonesia'); ?></p>
-                        <p class="kop-meta">
-                            <?php if(!empty($c['telepon'])): ?><span><strong>Telp:</strong> <?php echo htmlspecialchars($c['telepon']); ?></span> &bull; <?php endif; ?>
-                            <?php if(!empty($c['email'])): ?><span><strong>Email:</strong> <?php echo htmlspecialchars($c['email']); ?></span> &bull; <?php endif; ?>
-                            <span><strong>Kota:</strong> <?php echo htmlspecialchars($kota); ?></span>
-                        </p>
-                    </div>
-                </div>
-                <div class="kop-badge-box">
-                    <span class="kop-badge">NERACA LAJUR</span>
-                    <div class="kop-date">Dicetak: <?php echo date('d/m/Y H:i'); ?> WIB</div>
-                </div>
-            </header>
+            <?php $kopBadgeText = 'NERACA LAJUR'; require APPROOT . '/app/views/templates/_print_kop.php'; ?>
 
             <div class="kop-divider"></div>
             <div class="kop-divider-sub"></div>

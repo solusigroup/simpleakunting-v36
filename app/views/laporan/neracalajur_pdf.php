@@ -1,13 +1,15 @@
+<?php $companyPrint = get_perusahaan_print_info($data['perusahaan'] ?? null, $data['kota_laporan'] ?? null); ?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Neraca Lajur - <?php echo htmlspecialchars($data['perusahaan']['nama_perusahaan'] ?? ''); ?></title>
+    <title>Neraca Lajur - <?php echo htmlspecialchars($companyPrint['nama']); ?></title>
     <style>
         body { font-family: 'Helvetica', 'Arial', sans-serif; font-size: 7.5pt; color: #1e293b; margin: 0; padding: 0; }
         .header { text-align: center; margin-bottom: 12px; border-bottom: 2px solid #0f172a; padding-bottom: 8px; }
         .header h2 { margin: 0; font-size: 13pt; text-transform: uppercase; color: #0f172a; }
         .header p { margin: 2px 0; font-size: 8pt; color: #475569; }
+        .divider-double { border-top: 2px solid #0f172a; border-bottom: 1px solid #94a3b8; height: 2px; margin-bottom: 12px; }
         .report-title { text-align: center; margin-bottom: 12px; }
         .report-title h3 { margin: 0; font-size: 11pt; text-transform: uppercase; color: #0f172a; }
         .report-title p { margin: 2px 0; font-size: 8pt; color: #64748b; }
@@ -24,11 +26,7 @@
     </style>
 </head>
 <body>
-    <div class="header">
-        <h2><?php echo htmlspecialchars($data['perusahaan']['nama_perusahaan'] ?? 'Perusahaan'); ?></h2>
-        <p><?php echo htmlspecialchars($data['perusahaan']['alamat'] ?? ''); ?></p>
-        <p><?php if(!empty($data['perusahaan']['telepon'])) echo "Telp: " . htmlspecialchars($data['perusahaan']['telepon']) . " | "; ?>Email: <?php echo htmlspecialchars($data['perusahaan']['email'] ?? '-'); ?></p>
-    </div>
+    <?php require APPROOT . '/app/views/templates/_pdf_kop.php'; ?>
 
     <div class="report-title">
         <h3>KERTAS KERJA NERACA LAJUR (WORKSHEET)</h3>

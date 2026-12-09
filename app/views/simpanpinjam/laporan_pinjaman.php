@@ -10,7 +10,7 @@ foreach ($rekap as $rk) {
 }
 ?>
 
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3 d-print-none">
     <div>
         <nav aria-label="breadcrumb">
             <ol class="breadcrumb mb-1 small">
@@ -52,6 +52,7 @@ foreach ($rekap as $rk) {
 </div>
 
 <!-- Header Cetak -->
+<?php $kopBadgeText = 'KOLEKTIBILITAS'; require APPROOT . '/app/views/templates/_print_kop_inline.php'; ?>
 <div class="d-none d-print-block mb-4 text-center">
     <h3 class="fw-bold mb-1">LAPORAN KUALITAS KREDIT & KOLEKTIBILITAS PINJAMAN</h3>
     <p class="text-muted small mb-0">Posisi Per Tanggal: <?php echo date('d F Y', strtotime($cutOff)); ?></p>

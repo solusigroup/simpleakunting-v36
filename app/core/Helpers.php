@@ -118,4 +118,77 @@ function csrf_field() {
     return '<input type="hidden" name="csrf_token" value="' . htmlspecialchars(Auth::getCsrfToken(), ENT_QUOTES, 'UTF-8') . '">';
 }
 
+/**
+ * Menormalkan metadata perusahaan (Nama Perusahaan & Logo Perusahaan) untuk semua halaman Cetak dan PDF.
+ */
+function get_perusahaan_print_info($perusahaan = null, $kotaOverride = null) {
+    $c = is_array($perusahaan) ? $perusahaan : [];
+
+    $nama = trim((string)($c['nama_perusahaan'] ?? ''));
+    if ($nama === '' || $nama === '(Perusahaan Belum Diatur)') {
+        $tenantName = (class_exists('Auth') && is_array(Auth::user())) ? trim((string)(Auth::user()['tenant_name'] ?? '')) : '';
+        $nama = ($tenantName !== '') ? $tenantName : 'Nama Perusahaan';
+    }
+
+    $jenisUsaha = trim((string)($c['jenis_usaha'] ?? ''));
+    if ($jenisUsaha === '') {
+        $jenisUsaha = 'Sistem Informasi Akuntansi & Tata Kelola Keuangan';
+    }
+
+    $alamat = trim((string)($c['alamat'] ?? ''));
+    if ($alamat === '') {
+        $alamat = '-';
+    }
+
+    $telepon = trim((string)($c['telepon'] ?? ''));
+    $email = trim((string)($c['email'] ?? ''));
+    $npwp = trim((string)($c['npwp'] ?? ''));
+
+    $kota = trim((string)($kotaOverride ?? ''));
+    if ($kota === '') {
+        $kota = trim((string)($c['kota_laporan'] ?? ''));
+    }
+
+    $rawLogo = ltrim(trim((string)($c['path_logo'] ?? '')), '/');
+    $logoUrl = '';
+    $logoDataUri = '';
+
+    if ($rawLogo !== '' && strpos($rawLogo, '..') === false) {
+        $diskCandidates = [
+            APPROOT . '/public/' . $rawLogo,
+            APPROOT . '/' . $rawLogo,
+        ];
+        $foundDiskPath = null;
+        foreach ($diskCandidates as $candidate) {
+            if (is_file($candidate)) {
+                $foundDiskPath = $candidate;
+                break;
+            }
+        }
+        if ($foundDiskPath !== null) {
+            $logoUrl = BASEURL . '/' . $rawLogo;
+            $mime = function_exists('mime_content_type') ? (@mime_content_type($foundDiskPath) ?: 'image/png') : 'image/png';
+            $bytes = @file_get_contents($foundDiskPath);
+            if ($bytes !== false) {
+                $logoDataUri = 'data:' . $mime . ';base64,' . base64_encode($bytes);
+            }
+        }
+    }
+
+    return [
+        'nama'          => $nama,
+        'jenis_usaha'   => $jenisUsaha,
+        'alamat'        => $alamat,
+        'telepon'       => $telepon,
+        'email'         => $email,
+        'npwp'          => $npwp,
+        'kota'          => $kota,
+        'logo_url'      => $logoUrl,
+        'logo_data_uri' => $logoDataUri,
+        'has_logo'      => $logoUrl !== '',
+    ];
+}
+
+
+
 
