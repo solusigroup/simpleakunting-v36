@@ -149,28 +149,48 @@ function get_perusahaan_print_info($perusahaan = null, $kotaOverride = null) {
         $kota = trim((string)($c['kota_laporan'] ?? ''));
     }
 
-    $rawLogo = ltrim(trim((string)($c['path_logo'] ?? '')), '/');
+    $rawLogo = trim((string)($c['path_logo'] ?? ''));
     $logoUrl = '';
     $logoDataUri = '';
 
     if ($rawLogo !== '' && strpos($rawLogo, '..') === false) {
-        $diskCandidates = [
-            APPROOT . '/public/' . $rawLogo,
-            APPROOT . '/' . $rawLogo,
-        ];
-        $foundDiskPath = null;
-        foreach ($diskCandidates as $candidate) {
-            if (is_file($candidate)) {
-                $foundDiskPath = $candidate;
-                break;
+        if (preg_match('#^(https?://|data:)#i', $rawLogo)) {
+            $logoUrl = $rawLogo;
+        } else {
+            $cleanPath = ltrim(preg_replace('#^\./+#', '', str_replace('\\', '/', $rawLogo)), '/');
+            $relFromPublic = (strpos($cleanPath, 'public/') === 0) ? substr($cleanPath, 7) : $cleanPath;
+
+            $diskCandidates = [];
+            $cwd = getcwd();
+            if ($cwd) {
+                $diskCandidates[] = rtrim($cwd, '/') . '/' . $cleanPath;
+                $diskCandidates[] = rtrim($cwd, '/') . '/' . $relFromPublic;
             }
-        }
-        if ($foundDiskPath !== null) {
-            $logoUrl = BASEURL . '/' . $rawLogo;
-            $mime = function_exists('mime_content_type') ? (@mime_content_type($foundDiskPath) ?: 'image/png') : 'image/png';
-            $bytes = @file_get_contents($foundDiskPath);
-            if ($bytes !== false) {
-                $logoDataUri = 'data:' . $mime . ';base64,' . base64_encode($bytes);
+            if (!empty($_SERVER['DOCUMENT_ROOT'])) {
+                $docRoot = rtrim($_SERVER['DOCUMENT_ROOT'], '/');
+                $diskCandidates[] = $docRoot . '/' . $cleanPath;
+                $diskCandidates[] = $docRoot . '/' . $relFromPublic;
+            }
+            $diskCandidates[] = APPROOT . '/public/' . $relFromPublic;
+            $diskCandidates[] = APPROOT . '/public/' . $cleanPath;
+            $diskCandidates[] = APPROOT . '/' . $cleanPath;
+
+            // Tentukan URL publik sama persis seperti di Pengaturan Perusahaan
+            $urlPath = $cleanPath;
+            if (strpos($cleanPath, 'public/') === 0 && !is_file(APPROOT . '/public/' . $cleanPath) && is_file(APPROOT . '/public/' . $relFromPublic)) {
+                $urlPath = $relFromPublic;
+            }
+            $logoUrl = rtrim((string)BASEURL, '/') . '/' . $urlPath;
+
+            foreach (array_unique($diskCandidates) as $candidate) {
+                if ($candidate !== '' && @is_file($candidate)) {
+                    $mime = function_exists('mime_content_type') ? (@mime_content_type($candidate) ?: 'image/png') : 'image/png';
+                    $bytes = @file_get_contents($candidate);
+                    if ($bytes !== false) {
+                        $logoDataUri = 'data:' . $mime . ';base64,' . base64_encode($bytes);
+                    }
+                    break;
+                }
             }
         }
     }

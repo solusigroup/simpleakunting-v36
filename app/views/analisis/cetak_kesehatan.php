@@ -106,7 +106,7 @@ $ringkasan = $r['ringkasan_keuangan'] ?? [];
         <!-- Kop Surat -->
         <div style="display: flex; align-items: center; border-bottom: 2px solid #000; padding-bottom: 12px; margin-bottom: 16px;">
             <?php if ($companyPrint['has_logo']): ?>
-                <img src="<?php echo htmlspecialchars($companyPrint['logo_url']); ?>" alt="Logo Perusahaan" style="width: 60px; height: 60px; object-fit: contain; margin-right: 16px;" onerror="this.style.display='none'">
+                <img src="<?php echo htmlspecialchars($companyPrint['logo_url']); ?>" alt="Logo Perusahaan" style="width: 60px; height: 60px; object-fit: contain; margin-right: 16px;" onerror="this.onerror=null;this.src='<?php echo BASEURL; ?>/img/icon-512.png'">
             <?php endif; ?>
             <div style="flex: 1;">
                 <h2 style="margin: 0; font-size: 18px; font-weight: 800; text-transform: uppercase; color: #000;">

@@ -22,7 +22,7 @@ if ($companyPrint['kota'] !== '') {
 <header class="kop-header">
     <div class="kop-brand">
         <?php if ($companyPrint['has_logo']): ?>
-            <img src="<?php echo htmlspecialchars($companyPrint['logo_url']); ?>" alt="Logo Perusahaan" class="kop-logo" onerror="this.style.display='none'">
+            <img src="<?php echo htmlspecialchars($companyPrint['logo_url']); ?>" alt="Logo Perusahaan" class="kop-logo" onerror="this.onerror=null;this.src='<?php echo BASEURL; ?>/img/icon-512.png'">
         <?php endif; ?>
         <div>
             <h1 class="kop-title"><?php echo htmlspecialchars($companyPrint['nama']); ?></h1>

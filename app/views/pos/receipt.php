@@ -127,7 +127,7 @@
         <div class="text-center">
             <?php if ($companyPrint['has_logo']): ?>
                 <div style="margin-bottom: 6px;">
-                    <img src="<?php echo htmlspecialchars($companyPrint['logo_url']); ?>" alt="Logo Perusahaan" style="max-height: 44px; max-width: 120px; object-fit: contain;" onerror="this.style.display='none'">
+                    <img src="<?php echo htmlspecialchars($companyPrint['logo_url']); ?>" alt="Logo Perusahaan" style="max-height: 44px; max-width: 120px; object-fit: contain;" onerror="this.onerror=null;this.src='<?php echo BASEURL; ?>/img/icon-512.png'">
                 </div>
             <?php endif; ?>
             <div class="fw-bold text-uppercase" style="font-size: 15px;"><?php echo htmlspecialchars($companyPrint['nama']); ?></div>

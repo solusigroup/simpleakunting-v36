@@ -1092,7 +1092,7 @@
             const rawSub = cart.reduce((a, b) => a + b.subtotal, 0);
             
             const logoHtml = COMPANY_PRINT.has_logo && COMPANY_PRINT.logo_url
-                ? `<div class="mb-2"><img src="${COMPANY_PRINT.logo_url}" alt="Logo Perusahaan" style="max-height: 44px; max-width: 120px; object-fit: contain;" onerror="this.style.display='none'"></div>`
+                ? `<div class="mb-2"><img src="${COMPANY_PRINT.logo_url}" alt="Logo Perusahaan" style="max-height: 44px; max-width: 120px; object-fit: contain;" onerror="this.onerror=null;this.src='${BASE_URL}/img/icon-512.png'"></div>`
                 : '';
 
             paper.innerHTML = `

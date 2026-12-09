@@ -10,7 +10,7 @@ $kota = $companyPrint['kota'] !== '' ? $companyPrint['kota'] : 'Mojokerto';
     <div class="d-none d-print-block mb-4">
         <div style="display: flex; align-items: center; gap: 20px; padding-bottom: 12px;">
             <?php if ($companyPrint['has_logo']): ?>
-                <img src="<?php echo htmlspecialchars($companyPrint['logo_url']); ?>" alt="Logo Perusahaan" style="width: 65px; height: 65px; object-fit: contain;" onerror="this.style.display='none'">
+                <img src="<?php echo htmlspecialchars($companyPrint['logo_url']); ?>" alt="Logo Perusahaan" style="width: 65px; height: 65px; object-fit: contain;" onerror="this.onerror=null;this.src='<?php echo BASEURL; ?>/img/icon-512.png'">
             <?php endif; ?>
             <div style="flex-grow: 1;">
                 <div style="font-size: 15pt; font-weight: 800; text-transform: uppercase; color: #0f172a; line-height: 1.2;"><?php echo htmlspecialchars($companyPrint['nama']); ?></div>

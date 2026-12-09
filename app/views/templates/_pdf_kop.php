@@ -10,13 +10,14 @@ if ($companyPrint['email'] !== '') {
 if ($companyPrint['kota'] !== '') {
     $contactParts[] = htmlspecialchars($companyPrint['kota']);
 }
-$hasPdfLogo = $companyPrint['has_logo'] && $companyPrint['logo_data_uri'] !== '';
+$pdfLogoSrc = $companyPrint['logo_data_uri'] !== '' ? $companyPrint['logo_data_uri'] : '';
+$hasPdfLogo = ($pdfLogoSrc !== '');
 ?>
 <table style="width: 100%; border: none; border-collapse: collapse; margin-bottom: 8px;">
     <tr>
         <?php if ($hasPdfLogo): ?>
         <td style="border: none; width: 62px; vertical-align: middle; padding: 0 12px 0 0;">
-            <img src="<?php echo $companyPrint['logo_data_uri']; ?>" alt="Logo Perusahaan" style="width: 52px; height: 52px; object-fit: contain;">
+            <img src="<?php echo $pdfLogoSrc; ?>" alt="Logo Perusahaan" style="width: 52px; height: 52px; object-fit: contain;">
         </td>
         <?php endif; ?>
         <td style="border: none; vertical-align: middle; text-align: <?php echo $hasPdfLogo ? 'left' : 'center'; ?>; padding: 0;">

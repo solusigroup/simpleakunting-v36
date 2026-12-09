@@ -26,7 +26,7 @@ $isGlobal = !empty($data['scope']['is_global']);
     <div class="print-header d-flex justify-content-between align-items-end">
         <div class="d-flex align-items-center gap-3">
             <?php if (!$isGlobal && $companyPrint['has_logo']): ?>
-                <img src="<?php echo htmlspecialchars($companyPrint['logo_url']); ?>" alt="Logo Perusahaan" style="width: 52px; height: 52px; object-fit: contain;" onerror="this.style.display='none'">
+                <img src="<?php echo htmlspecialchars($companyPrint['logo_url']); ?>" alt="Logo Perusahaan" style="width: 52px; height: 52px; object-fit: contain;" onerror="this.onerror=null;this.src='<?php echo BASEURL; ?>/img/icon-512.png'">
             <?php endif; ?>
             <div>
                 <h4 class="fw-bold mb-1">LAPORAN AUDIT TRAIL AKTIVITAS</h4>
