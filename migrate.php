@@ -103,6 +103,59 @@ try {
             echo "✅ Index $idxName berhasil dibuat pada tabel $tbl.\n";
         }
     }
+
+    // Proteksi integritas jurnal: pastikan engine InnoDB, bersihkan orphan detail, dan aktifkan FK ON DELETE CASCADE
+    try {
+        foreach (['jurnal_umum', 'jurnal_detail'] as $jTbl) {
+            $engStmt = $db->dbh->prepare("SELECT ENGINE FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = :tbl LIMIT 1");
+            $engStmt->execute(['tbl' => $jTbl]);
+            $engine = $engStmt->fetchColumn();
+            if ($engine && strtoupper($engine) !== 'INNODB') {
+                $db->dbh->exec("ALTER TABLE `$jTbl` ENGINE=InnoDB");
+                echo "✅ Engine tabel $jTbl diubah ke InnoDB.\n";
+            }
+        }
+
+        $jdIdxCheck = $db->dbh->query("SHOW INDEX FROM `jurnal_detail` WHERE Column_name = 'id_jurnal'")->fetch();
+        if (!$jdIdxCheck) {
+            $db->dbh->exec("CREATE INDEX `idx_jurnal_detail_id_jurnal` ON `jurnal_detail` (`id_jurnal`)");
+            echo "✅ Index idx_jurnal_detail_id_jurnal dibuat pada jurnal_detail.\n";
+        }
+
+        $orphanCount = (int)$db->dbh->query("SELECT COUNT(*) FROM `jurnal_detail` jd LEFT JOIN `jurnal_umum` ju ON jd.id_jurnal = ju.id_jurnal WHERE ju.id_jurnal IS NULL")->fetchColumn();
+        if ($orphanCount > 0) {
+            $db->dbh->exec("DELETE jd FROM `jurnal_detail` jd LEFT JOIN `jurnal_umum` ju ON jd.id_jurnal = ju.id_jurnal WHERE ju.id_jurnal IS NULL");
+            echo "✅ Membersihkan {$orphanCount} baris orphan pada jurnal_detail.\n";
+        }
+
+        $fkStmt = $db->dbh->query("
+            SELECT kcu.CONSTRAINT_NAME, rc.DELETE_RULE
+            FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu
+            JOIN INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS rc
+              ON kcu.CONSTRAINT_SCHEMA = rc.CONSTRAINT_SCHEMA
+             AND kcu.CONSTRAINT_NAME = rc.CONSTRAINT_NAME
+             AND kcu.TABLE_NAME = rc.TABLE_NAME
+            WHERE kcu.TABLE_SCHEMA = DATABASE()
+              AND kcu.TABLE_NAME = 'jurnal_detail'
+              AND kcu.COLUMN_NAME = 'id_jurnal'
+              AND kcu.REFERENCED_TABLE_NAME = 'jurnal_umum'
+            LIMIT 1
+        ");
+        $existingFk = $fkStmt ? $fkStmt->fetch(PDO::FETCH_ASSOC) : false;
+
+        if (!$existingFk || strtoupper($existingFk['DELETE_RULE'] ?? '') !== 'CASCADE') {
+            if ($existingFk && !empty($existingFk['CONSTRAINT_NAME'])) {
+                $fkName = str_replace('`', '``', $existingFk['CONSTRAINT_NAME']);
+                $db->dbh->exec("ALTER TABLE `jurnal_detail` DROP FOREIGN KEY `{$fkName}`");
+            }
+            $db->dbh->exec("ALTER TABLE `jurnal_detail` ADD CONSTRAINT `fk_jurnal_detail_header` FOREIGN KEY (`id_jurnal`) REFERENCES `jurnal_umum` (`id_jurnal`) ON DELETE CASCADE");
+            echo "✅ Foreign key fk_jurnal_detail_header (ON DELETE CASCADE) aktif pada jurnal_detail.\n";
+        } else {
+            echo "ℹ️  Foreign key ON DELETE CASCADE pada jurnal_detail sudah aktif ({$existingFk['CONSTRAINT_NAME']}).\n";
+        }
+    } catch (Exception $fkEx) {
+        echo "⚠️  Peringatan proteksi FK jurnal_detail: " . $fkEx->getMessage() . "\n";
+    }
 } catch (Exception $e) {
     echo "❌ Error migrasi: " . $e->getMessage() . "\n";
 }

@@ -223,12 +223,42 @@ class Jurnal_model {
         if ($this->isJurnalLocked($id) && !$force) {
             return 0;
         }
-        $query = "DELETE FROM jurnal_umum WHERE id_jurnal = :id_jurnal AND tenant_id = :tenant_id";
-        $this->db->query($query);
+
+        // Pastikan jurnal milik tenant ini sebelum menghapus detailnya
+        $this->db->query("SELECT id_jurnal FROM jurnal_umum WHERE id_jurnal = :id_jurnal AND tenant_id = :tenant_id LIMIT 1");
         $this->db->bind('id_jurnal', $id);
         $this->db->bind('tenant_id', $tenant_id);
-        $this->db->execute();
-        return $this->db->rowCount();
+        if (!$this->db->single()) {
+            return 0;
+        }
+
+        $isTransactionActive = $this->db->inTransaction();
+        if (!$isTransactionActive) {
+            $this->db->beginTransaction();
+        }
+
+        try {
+            // Hapus detail secara eksplisit agar tidak meninggalkan orphan record bila CASCADE nonaktif
+            $this->db->query("DELETE FROM jurnal_detail WHERE id_jurnal = :id_jurnal");
+            $this->db->bind('id_jurnal', $id);
+            $this->db->execute();
+
+            $this->db->query("DELETE FROM jurnal_umum WHERE id_jurnal = :id_jurnal AND tenant_id = :tenant_id");
+            $this->db->bind('id_jurnal', $id);
+            $this->db->bind('tenant_id', $tenant_id);
+            $this->db->execute();
+            $deletedRows = $this->db->rowCount();
+
+            if (!$isTransactionActive) {
+                $this->db->commit();
+            }
+            return $deletedRows;
+        } catch (\PDOException $e) {
+            if (!$isTransactionActive && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
     }
 
     public function getJurnalWithDetailsById($id, $tenant_id) {
