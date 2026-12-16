@@ -1589,11 +1589,11 @@ class Laporan extends Controller {
         }
 
         if ($type === 'aset') {
-            $rows = $this->model('Aset_model')->getAllAset($tenantId);
+            $rows = $this->model('Aset')->getAllAset($tenantId);
         } elseif ($type === 'pelanggan') {
-            $rows = $this->model('Pelanggan_model')->getAllPelanggan($tenantId);
+            $rows = $this->model('Pelanggan')->getAllPelanggan($tenantId);
         } else {
-            $rows = $this->model('Pemasok_model')->getAllPemasok($tenantId);
+            $rows = $this->model('Pemasok')->getAllPemasok($tenantId);
         }
 
         if ($search !== '' || ($type === 'aset' && $statusFilter !== '')) {
@@ -1638,7 +1638,7 @@ class Laporan extends Controller {
             'totals' => $totals,
             'search' => $search,
             'status_filter' => $statusFilter,
-            'perusahaan' => $this->model('Perusahaan_model')->getPerusahaan($tenantId),
+            'perusahaan' => $this->model('Perusahaan')->getPerusahaan($tenantId),
         ];
     }
 
