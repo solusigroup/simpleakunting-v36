@@ -1508,7 +1508,7 @@ class Laporan extends Controller {
     }
 
     private function _prepareMasterCustomReport($type) {
-        $tenantId = Auth::getTenantId();
+        $tenantId = $this->tenantId();
         $search = trim($_GET['q'] ?? '');
         $statusFilter = trim($_GET['status'] ?? '');
 
