@@ -1453,4 +1453,243 @@ class Laporan extends Controller {
         $writer->save('php://output');
         exit;
     }
+
+    // --- LAPORAN ASET, PELANGGAN, PEMASOK (KOLOM KUSTOM) ---
+
+    public function aset() {
+        $data = $this->_prepareMasterCustomReport('aset');
+        $this->view('templates/header', $data);
+        $this->view('laporan/master_custom', $data);
+        $this->view('templates/footer');
+    }
+
+    public function cetakAset() {
+        $data = $this->_prepareMasterCustomReport('aset');
+        $this->view('laporan/cetak_master_custom', $data);
+    }
+
+    public function eksporAset() {
+        $data = $this->_prepareMasterCustomReport('aset');
+        $this->_exportMasterCustomExcel($data);
+    }
+
+    public function pelanggan() {
+        $data = $this->_prepareMasterCustomReport('pelanggan');
+        $this->view('templates/header', $data);
+        $this->view('laporan/master_custom', $data);
+        $this->view('templates/footer');
+    }
+
+    public function cetakPelanggan() {
+        $data = $this->_prepareMasterCustomReport('pelanggan');
+        $this->view('laporan/cetak_master_custom', $data);
+    }
+
+    public function eksporPelanggan() {
+        $data = $this->_prepareMasterCustomReport('pelanggan');
+        $this->_exportMasterCustomExcel($data);
+    }
+
+    public function pemasok() {
+        $data = $this->_prepareMasterCustomReport('pemasok');
+        $this->view('templates/header', $data);
+        $this->view('laporan/master_custom', $data);
+        $this->view('templates/footer');
+    }
+
+    public function cetakPemasok() {
+        $data = $this->_prepareMasterCustomReport('pemasok');
+        $this->view('laporan/cetak_master_custom', $data);
+    }
+
+    public function eksporPemasok() {
+        $data = $this->_prepareMasterCustomReport('pemasok');
+        $this->_exportMasterCustomExcel($data);
+    }
+
+    private function _prepareMasterCustomReport($type) {
+        $tenantId = Auth::getTenantId();
+        $search = trim($_GET['q'] ?? '');
+        $statusFilter = trim($_GET['status'] ?? '');
+
+        $configs = [
+            'aset' => [
+                'judul' => 'Laporan Aset Tetap',
+                'subtitle' => 'Daftar inventaris dan parameter penyusutan aset tetap',
+                'badge' => 'LAPORAN ASET TETAP',
+                'slug' => 'aset',
+                'cetak_method' => 'cetakAset',
+                'ekspor_method' => 'eksporAset',
+                'filename' => 'LaporanAsetTetap',
+                'columns' => [
+                    'kode_aset' => ['label' => 'Kode Aset', 'type' => 'text', 'default' => true],
+                    'nama_aset' => ['label' => 'Nama Aset', 'type' => 'text', 'default' => true],
+                    'kategori' => ['label' => 'Kategori', 'type' => 'text', 'default' => true],
+                    'tanggal_perolehan' => ['label' => 'Tgl Perolehan', 'type' => 'date', 'default' => true],
+                    'harga_perolehan' => ['label' => 'Harga Perolehan', 'type' => 'currency', 'default' => true, 'total' => true],
+                    'nilai_residu' => ['label' => 'Nilai Residu', 'type' => 'currency', 'default' => true, 'total' => true],
+                    'umur_ekonomis' => ['label' => 'Umur Ekonomis (Thn)', 'type' => 'number', 'default' => true],
+                    'metode_penyusutan' => ['label' => 'Metode Penyusutan', 'type' => 'text', 'default' => true],
+                    'akun_aset' => ['label' => 'Akun Aset', 'type' => 'text', 'default' => false],
+                    'akun_akumulasi' => ['label' => 'Akun Akumulasi', 'type' => 'text', 'default' => false],
+                    'akun_beban' => ['label' => 'Akun Beban', 'type' => 'text', 'default' => false],
+                    'status' => ['label' => 'Status', 'type' => 'badge', 'default' => true],
+                ],
+            ],
+            'pelanggan' => [
+                'judul' => 'Laporan Data Pelanggan',
+                'subtitle' => 'Rekapitulasi master data pelanggan dan saldo piutang',
+                'badge' => 'LAPORAN PELANGGAN',
+                'slug' => 'pelanggan',
+                'cetak_method' => 'cetakPelanggan',
+                'ekspor_method' => 'eksporPelanggan',
+                'filename' => 'LaporanPelanggan',
+                'columns' => [
+                    'nama_pelanggan' => ['label' => 'Nama Pelanggan', 'type' => 'text', 'default' => true],
+                    'nama_unit' => ['label' => 'Unit Usaha', 'type' => 'text', 'default' => true],
+                    'telepon' => ['label' => 'Telepon', 'type' => 'text', 'default' => true],
+                    'email' => ['label' => 'Email', 'type' => 'text', 'default' => true],
+                    'alamat' => ['label' => 'Alamat', 'type' => 'text', 'default' => true],
+                    'saldo_awal_piutang' => ['label' => 'Saldo Awal Piutang', 'type' => 'currency', 'default' => true, 'total' => true],
+                    'saldo_terkini_piutang' => ['label' => 'Saldo Terkini Piutang', 'type' => 'currency', 'default' => true, 'total' => true],
+                ],
+            ],
+            'pemasok' => [
+                'judul' => 'Laporan Data Pemasok',
+                'subtitle' => 'Rekapitulasi master data pemasok dan saldo utang',
+                'badge' => 'LAPORAN PEMASOK',
+                'slug' => 'pemasok',
+                'cetak_method' => 'cetakPemasok',
+                'ekspor_method' => 'eksporPemasok',
+                'filename' => 'LaporanPemasok',
+                'columns' => [
+                    'nama_pemasok' => ['label' => 'Nama Pemasok', 'type' => 'text', 'default' => true],
+                    'nama_unit' => ['label' => 'Unit Usaha', 'type' => 'text', 'default' => true],
+                    'telepon' => ['label' => 'Telepon', 'type' => 'text', 'default' => true],
+                    'email' => ['label' => 'Email', 'type' => 'text', 'default' => true],
+                    'alamat' => ['label' => 'Alamat', 'type' => 'text', 'default' => true],
+                    'saldo_awal_hutang' => ['label' => 'Saldo Awal Utang', 'type' => 'currency', 'default' => true, 'total' => true],
+                    'saldo_terkini_hutang' => ['label' => 'Saldo Terkini Utang', 'type' => 'currency', 'default' => true, 'total' => true],
+                ],
+            ],
+        ];
+
+        $cfg = $configs[$type];
+        $allColumns = $cfg['columns'];
+        $defaultCols = array_keys(array_filter($allColumns, function ($c) { return !empty($c['default']); }));
+
+        $requestedCols = $_GET['cols'] ?? null;
+        if (is_array($requestedCols) && !empty($requestedCols)) {
+            $selectedCols = array_values(array_intersect($requestedCols, array_keys($allColumns)));
+            if (empty($selectedCols)) {
+                $selectedCols = $defaultCols;
+            }
+        } else {
+            $selectedCols = $defaultCols;
+        }
+
+        if ($type === 'aset') {
+            $rows = $this->model('Aset_model')->getAllAset($tenantId);
+        } elseif ($type === 'pelanggan') {
+            $rows = $this->model('Pelanggan_model')->getAllPelanggan($tenantId);
+        } else {
+            $rows = $this->model('Pemasok_model')->getAllPemasok($tenantId);
+        }
+
+        if ($search !== '' || ($type === 'aset' && $statusFilter !== '')) {
+            $needle = mb_strtolower($search);
+            $rows = array_values(array_filter($rows, function ($row) use ($needle, $type, $statusFilter) {
+                if ($type === 'aset' && $statusFilter !== '' && ($row['status'] ?? '') !== $statusFilter) {
+                    return false;
+                }
+                if ($needle !== '') {
+                    $haystack = mb_strtolower(implode(' ', array_map(function ($v) {
+                        return is_scalar($v) ? (string)$v : '';
+                    }, $row)));
+                    return mb_strpos($haystack, $needle) !== false;
+                }
+                return true;
+            }));
+        }
+
+        $totals = [];
+        foreach ($selectedCols as $colKey) {
+            if (!empty($allColumns[$colKey]['total'])) {
+                $totals[$colKey] = 0.0;
+                foreach ($rows as $r) {
+                    $totals[$colKey] += (float)($r[$colKey] ?? 0);
+                }
+            }
+        }
+
+        return [
+            'judul' => $cfg['judul'],
+            'subtitle' => $cfg['subtitle'],
+            'badge' => $cfg['badge'],
+            'type' => $type,
+            'slug' => $cfg['slug'],
+            'cetak_method' => $cfg['cetak_method'],
+            'ekspor_method' => $cfg['ekspor_method'],
+            'filename' => $cfg['filename'],
+            'all_columns' => $allColumns,
+            'selected_cols' => $selectedCols,
+            'default_cols' => $defaultCols,
+            'rows' => $rows,
+            'totals' => $totals,
+            'search' => $search,
+            'status_filter' => $statusFilter,
+            'perusahaan' => $this->model('Perusahaan_model')->getPerusahaan($tenantId),
+        ];
+    }
+
+    private function _exportMasterCustomExcel($data) {
+        if (ob_get_length()) ob_end_clean();
+        $filename = $data['filename'] . '_' . date('Ymd') . '.xls';
+        header('Content-Type: application/vnd.ms-excel; charset=UTF-8');
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
+        header('Cache-Control: max-age=0');
+
+        echo "\xEF\xBB\xBF";
+        echo '<html><head><meta charset="UTF-8"></head><body>';
+        echo '<h3>' . htmlspecialchars($data['judul']) . '</h3>';
+        echo '<p>Dicetak pada: ' . date('d/m/Y H:i') . '</p>';
+        echo '<table border="1" cellspacing="0" cellpadding="4">';
+        echo '<thead><tr><th>No</th>';
+        foreach ($data['selected_cols'] as $colKey) {
+            echo '<th>' . htmlspecialchars($data['all_columns'][$colKey]['label']) . '</th>';
+        }
+        echo '</tr></thead><tbody>';
+
+        $no = 1;
+        foreach ($data['rows'] as $row) {
+            echo '<tr><td>' . ($no++) . '</td>';
+            foreach ($data['selected_cols'] as $colKey) {
+                $colDef = $data['all_columns'][$colKey];
+                $val = $row[$colKey] ?? '';
+                if ($colDef['type'] === 'currency') {
+                    echo '<td style="text-align:right;">' . number_format((float)$val, 2, ',', '.') . '</td>';
+                } elseif ($colDef['type'] === 'date' && !empty($val)) {
+                    echo '<td>' . date('d/m/Y', strtotime($val)) . '</td>';
+                } else {
+                    echo '<td>' . htmlspecialchars((string)$val) . '</td>';
+                }
+            }
+            echo '</tr>';
+        }
+
+        if (!empty($data['totals'])) {
+            echo '<tr style="font-weight:bold;"><td colspan="1">TOTAL</td>';
+            foreach ($data['selected_cols'] as $colKey) {
+                if (isset($data['totals'][$colKey])) {
+                    echo '<td style="text-align:right;">' . number_format($data['totals'][$colKey], 2, ',', '.') . '</td>';
+                } else {
+                    echo '<td></td>';
+                }
+            }
+            echo '</tr>';
+        }
+
+        echo '</tbody></table></body></html>';
+        exit;
+    }
 }

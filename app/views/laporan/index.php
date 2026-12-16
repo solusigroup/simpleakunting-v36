@@ -322,6 +322,49 @@
             </div>
         </div>
     </div>
+
+    <!-- Kelompok Laporan Aset & Master Data -->
+    <div class="col-md-12 mt-5">
+        <h5 class="fw-bold d-flex align-items-center mb-3">
+            <i class="bi bi-building-gear me-2 text-primary"></i> Laporan Aset &amp; Master Data (Kolom Kustom)
+        </h5>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100 hover-card">
+            <div class="card-body p-4">
+                <div class="bg-primary-soft text-primary rounded-circle p-3 mb-3 d-inline-block">
+                    <i class="bi bi-pc-display-horizontal fs-4"></i>
+                </div>
+                <h5 class="fw-bold">Laporan Aset Tetap</h5>
+                <p class="text-muted small">Daftar inventaris aset tetap, harga perolehan, penyusutan, dan status dengan kolom kustom.</p>
+                <a href="<?php echo BASEURL; ?>/laporan/aset" class="btn btn-outline-primary btn-sm rounded-pill px-3 mt-2">Buka Laporan</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100 hover-card">
+            <div class="card-body p-4">
+                <div class="bg-success-soft text-success rounded-circle p-3 mb-3 d-inline-block">
+                    <i class="bi bi-people-fill fs-4"></i>
+                </div>
+                <h5 class="fw-bold">Laporan Data Pelanggan</h5>
+                <p class="text-muted small">Rekapitulasi master data pelanggan, kontak, dan saldo piutang dengan kolom kustom.</p>
+                <a href="<?php echo BASEURL; ?>/laporan/pelanggan" class="btn btn-outline-success btn-sm rounded-pill px-3 mt-2">Buka Laporan</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100 hover-card">
+            <div class="card-body p-4">
+                <div class="bg-warning-soft text-warning rounded-circle p-3 mb-3 d-inline-block">
+                    <i class="bi bi-truck fs-4"></i>
+                </div>
+                <h5 class="fw-bold">Laporan Data Pemasok</h5>
+                <p class="text-muted small">Rekapitulasi master data pemasok, kontak, dan saldo utang dengan kolom kustom.</p>
+                <a href="<?php echo BASEURL; ?>/laporan/pemasok" class="btn btn-outline-warning btn-sm rounded-pill px-3 mt-2">Buka Laporan</a>
+            </div>
+        </div>
+    </div>
 </div>
 
 <style>
