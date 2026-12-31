@@ -236,7 +236,7 @@ class TutupBuku_model
      * Ambil daftar CoA yang cocok untuk pos alokasi laba (Ekuitas, Liabilitas/Kewajiban)
      */
     public function getAllCoaForAlokasi($tenant_id) {
-        $this->db->query("SELECT kode_akun, nama_akun, kategori_akun 
+        $this->db->query("SELECT kode_akun, nama_akun 
                           FROM akun 
                           WHERE tenant_id = :tenant_id 
                           ORDER BY kode_akun ASC");
