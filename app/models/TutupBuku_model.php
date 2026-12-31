@@ -78,6 +78,22 @@ class TutupBuku_model
                 $this->db->execute();
             }
 
+            // 4. Pastikan tabel pengaturan_alokasi_laba dibuat jika belum ada
+            $this->db->query("CREATE TABLE IF NOT EXISTS `pengaturan_alokasi_laba` (
+                `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+                `tenant_id` int(11) NOT NULL,
+                `nama_alokasi` varchar(150) NOT NULL,
+                `kode_akun` varchar(50) NOT NULL,
+                `persentase` decimal(5,2) NOT NULL DEFAULT 0.00,
+                `is_active` tinyint(1) NOT NULL DEFAULT 1,
+                `urutan` int(11) NOT NULL DEFAULT 0,
+                `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+                `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                PRIMARY KEY (`id`),
+                KEY `idx_tenant_active` (`tenant_id`, `is_active`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
+            $this->db->execute();
+
             self::$schemaChecked = true;
         } catch (\Throwable $e) {
             error_log("Schema sync warning: " . $e->getMessage());
@@ -199,7 +215,98 @@ class TutupBuku_model
         ];
     }
 
-    public function prosesTutupBuku($periode, $tipe_proses, $tenant_id, $user_id = null) {
+    /**
+     * Ambil daftar pengaturan alokasi laba untuk tenant
+     */
+    public function getAlokasiLaba($tenant_id, $onlyActive = false) {
+        $sql = "SELECT p.*, a.nama_akun 
+                FROM pengaturan_alokasi_laba p
+                LEFT JOIN akun a ON a.kode_akun = p.kode_akun AND a.tenant_id = p.tenant_id
+                WHERE p.tenant_id = :tenant_id";
+        if ($onlyActive) {
+            $sql .= " AND p.is_active = 1";
+        }
+        $sql .= " ORDER BY p.urutan ASC, p.id ASC";
+        $this->db->query($sql);
+        $this->db->bind('tenant_id', $tenant_id);
+        return $this->db->resultSet();
+    }
+
+    /**
+     * Ambil daftar CoA yang cocok untuk pos alokasi laba (Ekuitas, Liabilitas/Kewajiban)
+     */
+    public function getAllCoaForAlokasi($tenant_id) {
+        $this->db->query("SELECT kode_akun, nama_akun, kategori_akun 
+                          FROM akun 
+                          WHERE tenant_id = :tenant_id 
+                          ORDER BY kode_akun ASC");
+        $this->db->bind('tenant_id', $tenant_id);
+        return $this->db->resultSet();
+    }
+
+    /**
+     * Simpan pengaturan alokasi laba tenant (validasi total aktif <= 100%)
+     */
+    public function saveAlokasiLaba($tenant_id, $items) {
+        $cleanItems = [];
+        $totalPersen = 0.0;
+
+        if (is_array($items)) {
+            $urutan = 1;
+            foreach ($items as $item) {
+                $nama = trim($item['nama_alokasi'] ?? '');
+                $kode = trim($item['kode_akun'] ?? '');
+                $persen = round((float)($item['persentase'] ?? 0), 2);
+                $isActive = !empty($item['is_active']) ? 1 : 0;
+
+                if ($nama === '' || $kode === '' || $persen < 0) {
+                    continue;
+                }
+                if ($isActive) {
+                    $totalPersen += $persen;
+                }
+                $cleanItems[] = [
+                    'nama_alokasi' => $nama,
+                    'kode_akun' => $kode,
+                    'persentase' => $persen,
+                    'is_active' => $isActive,
+                    'urutan' => $urutan++
+                ];
+            }
+        }
+
+        if (round($totalPersen, 2) > 100.00) {
+            throw new Exception("Total persentase alokasi laba yang aktif ({$totalPersen}%) tidak boleh melebihi 100%.");
+        }
+
+        $this->db->beginTransaction();
+        try {
+            $this->db->query("DELETE FROM pengaturan_alokasi_laba WHERE tenant_id = :tenant_id");
+            $this->db->bind('tenant_id', $tenant_id);
+            $this->db->execute();
+
+            foreach ($cleanItems as $row) {
+                $this->db->query("INSERT INTO pengaturan_alokasi_laba 
+                    (tenant_id, nama_alokasi, kode_akun, persentase, is_active, urutan)
+                    VALUES (:tenant_id, :nama_alokasi, :kode_akun, :persentase, :is_active, :urutan)");
+                $this->db->bind('tenant_id', $tenant_id);
+                $this->db->bind('nama_alokasi', $row['nama_alokasi']);
+                $this->db->bind('kode_akun', $row['kode_akun']);
+                $this->db->bind('persentase', $row['persentase']);
+                $this->db->bind('is_active', $row['is_active']);
+                $this->db->bind('urutan', $row['urutan']);
+                $this->db->execute();
+            }
+
+            $this->db->commit();
+            return true;
+        } catch (Exception $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    public function prosesTutupBuku($periode, $tipe_proses, $tenant_id, $user_id = null, $customAlokasi = null) {
         $jurnalModel = new Jurnal_model($this->db);
         $isTahunan = ($tipe_proses === 'Tahunan');
 
@@ -299,18 +406,81 @@ class TutupBuku_model
                     }
                 }
                 
-                // 3. Tutup Ikhtisar L/R ke Laba Ditahan
+                // 3. Tutup Ikhtisar L/R ke Laba Ditahan (atau Alokasi Laba jika Tahunan & Laba > 0)
                 if ($labaBersih > 0) {
                     $jurnalData['details'][] = [
                         'kode_akun' => $akun_ikhtisar_lr,
                         'debit' => $labaBersih,
                         'kredit' => 0
                     ];
-                    $jurnalData['details'][] = [
-                        'kode_akun' => $akun_laba_ditahan,
-                        'debit' => 0,
-                        'kredit' => $labaBersih
-                    ];
+
+                    $alokasiList = [];
+                    if ($isTahunan) {
+                        if (is_array($customAlokasi)) {
+                            foreach ($customAlokasi as $item) {
+                                $kode = trim($item['kode_akun'] ?? '');
+                                $persen = round((float)($item['persentase'] ?? 0), 2);
+                                $isActive = !empty($item['is_active']);
+                                if ($isActive && $kode !== '' && $persen > 0) {
+                                    $alokasiList[] = [
+                                        'kode_akun' => $kode,
+                                        'persentase' => $persen
+                                    ];
+                                }
+                            }
+                        } else {
+                            $alokasiList = $this->getAlokasiLaba($tenant_id, true);
+                        }
+                    }
+
+                    if ($isTahunan && !empty($alokasiList)) {
+                        $totalPersen = array_sum(array_column($alokasiList, 'persentase'));
+                        if (round($totalPersen, 2) > 100.00) {
+                            throw new Exception("Total persentase alokasi laba ({$totalPersen}%) tidak boleh melebihi 100%.");
+                        }
+
+                        $totalTeralokasi = 0.0;
+                        $alokasiDetails = [];
+                        foreach ($alokasiList as $alok) {
+                            $persen = (float)$alok['persentase'];
+                            if ($persen <= 0) continue;
+                            $nominal = round($labaBersih * ($persen / 100), 2);
+                            if ($nominal > 0) {
+                                $alokasiDetails[] = [
+                                    'kode_akun' => $alok['kode_akun'],
+                                    'debit' => 0,
+                                    'kredit' => $nominal
+                                ];
+                                $totalTeralokasi = round($totalTeralokasi + $nominal, 2);
+                            }
+                        }
+
+                        $sisaLaba = round($labaBersih - $totalTeralokasi, 2);
+                        if ($sisaLaba < 0 && !empty($alokasiDetails)) {
+                            // Koreksi selisih pembulatan pada pos terakhir jika total mendekati 100%
+                            $lastIdx = count($alokasiDetails) - 1;
+                            $alokasiDetails[$lastIdx]['kredit'] = round($alokasiDetails[$lastIdx]['kredit'] + $sisaLaba, 2);
+                            $sisaLaba = 0.0;
+                        }
+
+                        foreach ($alokasiDetails as $det) {
+                            $jurnalData['details'][] = $det;
+                        }
+
+                        if ($sisaLaba > 0) {
+                            $jurnalData['details'][] = [
+                                'kode_akun' => $akun_laba_ditahan,
+                                'debit' => 0,
+                                'kredit' => $sisaLaba
+                            ];
+                        }
+                    } else {
+                        $jurnalData['details'][] = [
+                            'kode_akun' => $akun_laba_ditahan,
+                            'debit' => 0,
+                            'kredit' => $labaBersih
+                        ];
+                    }
                 } elseif ($labaBersih < 0) {
                     $jurnalData['details'][] = [
                         'kode_akun' => $akun_laba_ditahan,

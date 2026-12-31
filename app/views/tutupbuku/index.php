@@ -284,6 +284,93 @@
                 </table>
             </div>
 
+            <!-- Pengaturan & Simulasi Alokasi Laba (Khusus Tutup Buku Tahunan & Laba > 0) -->
+            <?php if (($data['tipe_proses'] ?? '') === 'Tahunan' && $labaRugi > 0): ?>
+            <div class="card border-primary border-opacity-25 mb-4" id="cardAlokasiLaba">
+                <div class="card-header bg-primary bg-opacity-10 d-flex justify-content-between align-items-center py-2">
+                    <h6 class="mb-0 fw-bold text-primary">
+                        <i class="bi bi-pie-chart-fill me-2"></i>Pengaturan &amp; Simulasi Alokasi Laba Tahunan
+                    </h6>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-primary" id="btnTambahAlokasi">
+                            <i class="bi bi-plus-circle me-1"></i>Tambah Pos
+                        </button>
+                        <button type="button" class="btn btn-sm btn-primary" id="btnSimpanDefaultAlokasi">
+                            <i class="bi bi-save me-1"></i>Simpan sebagai Default
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body p-3">
+                    <div id="alokasiAlert" class="alert d-none py-2 small mb-3"></div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-bordered align-middle mb-2" id="tabelAlokasiLaba">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width: 5%;" class="text-center">Aktif</th>
+                                    <th style="width: 28%;">Nama Pos Alokasi</th>
+                                    <th style="width: 35%;">Akun Tujuan (CoA)</th>
+                                    <th style="width: 12%;" class="text-end">Persentase (%)</th>
+                                    <th style="width: 15%;" class="text-end">Nominal (Rp)</th>
+                                    <th style="width: 5%;" class="text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyAlokasiLaba">
+                                <?php 
+                                $alokasiList = $data['alokasi_laba'] ?? [];
+                                foreach ($alokasiList as $alok): 
+                                ?>
+                                <tr class="alokasi-row">
+                                    <td class="text-center">
+                                        <input type="checkbox" class="form-check-input alokasi-active" <?php echo !empty($alok['is_active']) ? 'checked' : ''; ?>>
+                                    </td>
+                                    <td>
+                                        <input type="text" class="form-control form-control-sm alokasi-nama" value="<?php echo htmlspecialchars($alok['nama_alokasi']); ?>" placeholder="Contoh: Cadangan Umum">
+                                    </td>
+                                    <td>
+                                        <select class="form-select form-select-sm alokasi-kode">
+                                            <option value="">-- Pilih Akun CoA --</option>
+                                            <?php foreach (($data['coa_list'] ?? []) as $coa): ?>
+                                                <option value="<?php echo htmlspecialchars($coa['kode_akun']); ?>" <?php echo ($coa['kode_akun'] === $alok['kode_akun']) ? 'selected' : ''; ?>>
+                                                    [<?php echo htmlspecialchars($coa['kode_akun']); ?>] <?php echo htmlspecialchars($coa['nama_akun']); ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <input type="number" step="0.01" min="0" max="100" class="form-control form-control-sm text-end alokasi-persen" value="<?php echo htmlspecialchars($alok['persentase']); ?>">
+                                    </td>
+                                    <td class="text-end fw-semibold alokasi-nominal">0,00</td>
+                                    <td class="text-center">
+                                        <button type="button" class="btn btn-sm btn-outline-danger btn-hapus-alokasi" title="Hapus baris">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                            <tfoot class="table-light fw-semibold">
+                                <tr>
+                                    <td colspan="3" class="text-end">Total Dialokasikan:</td>
+                                    <td class="text-end" id="totalPersenAlokasi">0,00%</td>
+                                    <td class="text-end text-primary" id="totalNominalAlokasi">0,00</td>
+                                    <td></td>
+                                </tr>
+                                <tr>
+                                    <td colspan="3" class="text-end">Sisa Masuk ke Laba Ditahan (<code><?php echo htmlspecialchars($data['preview']['akun_laba_ditahan']['kode']); ?></code>):</td>
+                                    <td class="text-end" id="sisaPersenAlokasi">100,00%</td>
+                                    <td class="text-end text-success" id="sisaNominalAlokasi"><?php echo number_format($labaRugi, 2, ',', '.'); ?></td>
+                                    <td></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                    <div class="text-muted small">
+                        <i class="bi bi-info-circle me-1"></i> Anda dapat langsung mengubah persentase atau pos CoA di atas sebelum menekan <strong>Konfirmasi &amp; Proses Tutup Buku</strong>.
+                    </div>
+                </div>
+            </div>
+            <?php endif; ?>
+
             <!-- Tombol Aksi Konfirmasi -->
             <div class="d-flex justify-content-between align-items-center bg-light p-3 rounded-3 border">
                 <div class="text-muted small">
@@ -293,16 +380,156 @@
                     <a href="<?php echo BASEURL; ?>/tutupbuku" class="btn btn-outline-secondary">
                         <i class="bi bi-x-circle me-1"></i> Batal
                     </a>
-                    <form action="<?php echo BASEURL; ?>/tutupbuku/proses" method="post" onsubmit="return confirm('Apakah Anda yakin ingin memproses Tutup Buku untuk periode ini? Tindakan ini akan mengunci transaksi pada periode tersebut.');">
+                    <form id="formProsesTutupBuku" action="<?php echo BASEURL; ?>/tutupbuku/proses" method="post" onsubmit="return confirm('Apakah Anda yakin ingin memproses Tutup Buku untuk periode ini? Tindakan ini akan mengunci transaksi pada periode tersebut.');">
             <?php echo csrf_field(); ?>
                         <input type="hidden" name="periode" value="<?php echo htmlspecialchars($data['periode_raw'] ?? ''); ?>">
                         <input type="hidden" name="tipe_proses" value="<?php echo htmlspecialchars($data['tipe_proses'] ?? ''); ?>">
-                        <button type="submit" class="btn btn-success px-4 fw-semibold">
+                        <div id="hiddenAlokasiContainer"></div>
+                        <button type="submit" class="btn btn-success px-4 fw-semibold" id="btnSubmitTutupBuku">
                             <i class="bi bi-check2-circle me-1"></i> Konfirmasi & Proses Tutup Buku
                         </button>
                     </form>
                 </div>
             </div>
+            <?php if (($data['tipe_proses'] ?? '') === 'Tahunan' && $labaRugi > 0): ?>
+            <script>
+            (function() {
+                const labaBersih = <?php echo json_encode((float)$labaRugi); ?>;
+                const coaOptionsHtml = `
+                    <option value="">-- Pilih Akun CoA --</option>
+                    <?php foreach (($data['coa_list'] ?? []) as $coa): ?>
+                        <option value="<?php echo htmlspecialchars($coa['kode_akun']); ?>">[<?php echo htmlspecialchars($coa['kode_akun']); ?>] <?php echo htmlspecialchars($coa['nama_akun']); ?></option>
+                    <?php endforeach; ?>
+                `;
+
+                const tbody = document.getElementById('tbodyAlokasiLaba');
+                const alertBox = document.getElementById('alokasiAlert');
+                const btnSubmit = document.getElementById('btnSubmitTutupBuku');
+
+                function formatIdr(num) {
+                    return num.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                }
+
+                function showAlert(msg, type) {
+                    alertBox.className = 'alert alert-' + type + ' py-2 small mb-3';
+                    alertBox.textContent = msg;
+                    alertBox.classList.remove('d-none');
+                }
+
+                function hideAlert() {
+                    alertBox.classList.add('d-none');
+                }
+
+                function collectRows() {
+                    const rows = [];
+                    tbody.querySelectorAll('.alokasi-row').forEach(tr => {
+                        rows.push({
+                            is_active: tr.querySelector('.alokasi-active').checked ? 1 : 0,
+                            nama_alokasi: tr.querySelector('.alokasi-nama').value.trim(),
+                            kode_akun: tr.querySelector('.alokasi-kode').value,
+                            persentase: parseFloat(tr.querySelector('.alokasi-persen').value) || 0
+                        });
+                    });
+                    return rows;
+                }
+
+                function recalculate() {
+                    let totalPersen = 0;
+                    let totalNominal = 0;
+
+                    tbody.querySelectorAll('.alokasi-row').forEach(tr => {
+                        const isActive = tr.querySelector('.alokasi-active').checked;
+                        const persen = parseFloat(tr.querySelector('.alokasi-persen').value) || 0;
+                        const nominal = isActive ? Math.round((labaBersih * (persen / 100)) * 100) / 100 : 0;
+
+                        tr.querySelector('.alokasi-nominal').textContent = formatIdr(nominal);
+                        if (isActive) {
+                            totalPersen += persen;
+                            totalNominal += nominal;
+                        }
+                    });
+
+                    totalPersen = Math.round(totalPersen * 100) / 100;
+                    totalNominal = Math.round(totalNominal * 100) / 100;
+                    const sisaPersen = Math.max(0, Math.round((100 - totalPersen) * 100) / 100);
+                    const sisaNominal = Math.max(0, Math.round((labaBersih - totalNominal) * 100) / 100);
+
+                    document.getElementById('totalPersenAlokasi').textContent = totalPersen.toFixed(2).replace('.', ',') + '%';
+                    document.getElementById('totalNominalAlokasi').textContent = formatIdr(totalNominal);
+                    document.getElementById('sisaPersenAlokasi').textContent = sisaPersen.toFixed(2).replace('.', ',') + '%';
+                    document.getElementById('sisaNominalAlokasi').textContent = formatIdr(sisaNominal);
+
+                    if (totalPersen > 100) {
+                        showAlert('Total persentase alokasi aktif (' + totalPersen + '%) melebihi 100%. Kurangi persentase sebelum melanjutkan.', 'danger');
+                        btnSubmit.disabled = true;
+                    } else {
+                        hideAlert();
+                        btnSubmit.disabled = false;
+                    }
+                }
+
+                document.getElementById('btnTambahAlokasi').addEventListener('click', function() {
+                    const tr = document.createElement('tr');
+                    tr.className = 'alokasi-row';
+                    tr.innerHTML = `
+                        <td class="text-center"><input type="checkbox" class="form-check-input alokasi-active" checked></td>
+                        <td><input type="text" class="form-control form-control-sm alokasi-nama" placeholder="Nama Pos Alokasi"></td>
+                        <td><select class="form-select form-select-sm alokasi-kode">${coaOptionsHtml}</select></td>
+                        <td><input type="number" step="0.01" min="0" max="100" class="form-control form-control-sm text-end alokasi-persen" value="0"></td>
+                        <td class="text-end fw-semibold alokasi-nominal">0,00</td>
+                        <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger btn-hapus-alokasi" title="Hapus baris"><i class="bi bi-trash"></i></button></td>
+                    `;
+                    tbody.appendChild(tr);
+                    recalculate();
+                });
+
+                tbody.addEventListener('input', recalculate);
+                tbody.addEventListener('change', recalculate);
+                tbody.addEventListener('click', function(e) {
+                    const btn = e.target.closest('.btn-hapus-alokasi');
+                    if (btn) {
+                        btn.closest('.alokasi-row').remove();
+                        recalculate();
+                    }
+                });
+
+                document.getElementById('btnSimpanDefaultAlokasi').addEventListener('click', function() {
+                    const rows = collectRows();
+                    fetch('<?php echo BASEURL; ?>/tutupbuku/simpanAlokasi', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ alokasi: rows })
+                    })
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.status) {
+                            showAlert(data.message, 'success');
+                        } else {
+                            showAlert(data.message || 'Gagal menyimpan pengaturan.', 'danger');
+                        }
+                    })
+                    .catch(() => showAlert('Terjadi kesalahan jaringan saat menyimpan.', 'danger'));
+                });
+
+                document.getElementById('formProsesTutupBuku').addEventListener('submit', function() {
+                    const container = document.getElementById('hiddenAlokasiContainer');
+                    container.innerHTML = '';
+                    const rows = collectRows();
+                    rows.forEach((row, idx) => {
+                        ['nama_alokasi', 'kode_akun', 'persentase', 'is_active'].forEach(key => {
+                            const input = document.createElement('input');
+                            input.type = 'hidden';
+                            input.name = `alokasi[${idx}][${key}]`;
+                            input.value = row[key];
+                            container.appendChild(input);
+                        });
+                    });
+                });
+
+                recalculate();
+            })();
+            </script>
+            <?php endif; ?>
         </div>
     </div>
     <?php endif; ?>

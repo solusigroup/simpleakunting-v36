@@ -32,6 +32,10 @@ class TutupBuku extends Controller {
         // Informasi akun kontrol
         $data['accounts'] = $tutupBukuModel->resolveClosingAccounts($tenantId);
 
+        // Pengaturan alokasi laba tahunan & daftar CoA
+        $data['alokasi_laba'] = $tutupBukuModel->getAlokasiLaba($tenantId);
+        $data['coa_list'] = $tutupBukuModel->getAllCoaForAlokasi($tenantId);
+
         $data['preview'] = null;
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['tipe_proses'])) {
@@ -58,9 +62,12 @@ class TutupBuku extends Controller {
             $userId = Auth::user()['id_user'] ?? null;
             $periode = trim($_POST['periode']);
             $tipeProses = $_POST['tipe_proses'] ?? 'Bulanan';
+            $customAlokasi = ($tipeProses === 'Tahunan' && isset($_POST['alokasi']) && is_array($_POST['alokasi']))
+                ? $_POST['alokasi']
+                : null;
 
             try {
-                $result = $tutupBukuModel->prosesTutupBuku($periode, $tipeProses, $this->tenantId(), $userId);
+                $result = $tutupBukuModel->prosesTutupBuku($periode, $tipeProses, $this->tenantId(), $userId, $customAlokasi);
                 if ($result['status']) {
                     Logger::log('CLOSE_PERIOD', 'Tutup Buku', "Menutup buku periode {$periode} ({$tipeProses}).", [
                         'record_id' => $periode,
@@ -96,6 +103,29 @@ class TutupBuku extends Controller {
         }
 
         header('Location: ' . BASEURL . '/tutupbuku');
+        exit;
+    }
+
+    public function simpanAlokasi() {
+        header('Content-Type: application/json');
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            echo json_encode(['status' => false, 'message' => 'Metode tidak diizinkan.']);
+            exit;
+        }
+
+        $tutupBukuModel = $this->model('TutupBuku');
+        $rawInput = file_get_contents('php://input');
+        $payload = json_decode($rawInput, true);
+        $items = $payload['alokasi'] ?? ($_POST['alokasi'] ?? []);
+
+        try {
+            $tutupBukuModel->saveAlokasiLaba($this->tenantId(), $items);
+            echo json_encode(['status' => true, 'message' => 'Pengaturan alokasi laba berhasil disimpan sebagai default.']);
+        } catch (Exception $e) {
+            http_response_code(400);
+            echo json_encode(['status' => false, 'message' => $e->getMessage()]);
+        }
         exit;
     }
 }
